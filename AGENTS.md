@@ -19,6 +19,7 @@ firmware/   ESP32-CAM (PlatformIO, Arduino). Entornos: esp32cam (real) y demo (G
   src/vision_assistant.*  Gemini Live por WebSocket: frames cada 2 s, audio de la pregunta, WiFi
   src/gemini_config.h     prompt del sistema y herramientas (systemAction, getDirections, stopNavigation)
   src/navigation.*        guía giro a giro con la ruta de api/navigation.js
+  src/ota_update.*        actualización por WiFi (ArduinoOTA) y modo seguro
   src/TTS.cpp             voz Deepgram aura-2-celeste-es (MP3 -> PCM 16 kHz -> MAX98357A)
   src/deepgram_client.cpp búsqueda de la palabra "vision" (8 kHz)
   src/settings_manager.*  lee /settings (idioma, volumen); por defecto español
@@ -49,6 +50,11 @@ pio run -e esp32cam -t upload    # real
 pio run -e demo -t upload        # GPS simulado en Plaza San Martín, camina a la siguiente esquina cada 20 s
 pio device monitor               # 115200 baudios
 ```
+- **Por WiFi (OTA), con la placa cerrada:** `pio run -e ota -t upload` (o `-e demo_ota`). PC y placa en la
+  misma red; sube a `murdock.local` o a la IP con `--upload-port`. La clave es `OTA_PASSWORD` en
+  `secrets.cpp` (la pasa `ota_auth.py`). Tabla de particiones `min_spiffs.csv` (2 × 1.9 MB). Tras 3
+  reinicios por fallo seguidos entra en modo seguro (solo WiFi + OTA) hasta recibir firmware nuevo.
+  `src/ota_update.*`.
 - Si `pio` no está en el PATH: `%USERPROFILE%\.platformio\penv\Scripts\pio.exe`.
 - **Antes de subir, desconectar el TX del GPS de GPIO3** (comparte pin con la programación). Si no:
   "Serial data stream stopped". Si falla por ruido, bajar la velocidad: `PLATFORMIO_UPLOAD_SPEED=115200`.

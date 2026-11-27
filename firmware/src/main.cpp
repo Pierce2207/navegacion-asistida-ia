@@ -10,6 +10,7 @@
 #include <ArduinoJson.h>
 #include "haptic_driver.h"
 #include "navigation.h"
+#include "ota_update.h"
 
 VisionAssistant visionAssistant;
 TTS tts;
@@ -767,6 +768,11 @@ void initializeLanguageSettings() {
 void setup() {
     Serial.begin(115200);
     Serial.println("Starting setup...");
+
+    // Actualizacion por WiFi: primero, para que un firmware que se cuelga mas adelante en setup()
+    // igual se pueda reemplazar sin abrir la carcasa (ver ota_update.h)
+    otaSafeModeCheck();
+    otaStart();
     
     // Print core info
     Serial.printf("Setup running on core: %d\n", xPortGetCoreID());
@@ -1984,6 +1990,24 @@ void loop() {
         Serial.printf("Setup delay complete, starting main loop processing on core %d\n", xPortGetCoreID());
     }
     
+    // Firmware nuevo llegando por WiFi: parar todo (motores incluidos) y dejarle la red y la CPU
+    if (otaInProgress()) {
+        static bool stopped = false;
+        if (!stopped && hapticsAvailable && xSemaphoreTake(i2cMutex, pdMS_TO_TICKS(200)) == pdTRUE) {
+            haptics.allOff();
+            xSemaphoreGive(i2cMutex);
+            stopped = true;
+        }
+        delay(50);
+        return;
+    }
+    // Un minuto funcionando sin reiniciarse: este firmware anda, se borra el contador de fallos
+    static bool markedStable = false;
+    if (!markedStable && millis() > 60000) {
+        otaMarkStable();
+        markedStable = true;
+    }
+
     // Handle button presses for push-to-talk and SOS
     handleButton();
 
