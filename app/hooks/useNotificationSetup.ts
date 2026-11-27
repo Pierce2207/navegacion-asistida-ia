@@ -47,6 +47,9 @@ export default function useNotificationSetup() {
 
     messaging().setBackgroundMessageHandler(async (message: Notification) => {
       console.log('A new message arrived! (BACKGROUND)');
+      // Si el mensaje trae "notification", Android ya la mostro: no duplicarla
+      // @ts-expect-error
+      if (message?.notification) return;
       await onMessageReceived(message);
     });
     const unsubscribe = messaging().onMessage(async (message: Notification) => {
@@ -78,6 +81,15 @@ export default function useNotificationSetup() {
       if (error) {
         console.error('Error saving token to Supabase:', error);
       }
+
+      // Fila propia de este celular: el backend avisa a todas, asi que las alertas llegan
+      // a todos los celulares que tengan la app (no solo al ultimo que la abrio).
+      await supabase
+        .from('tokens')
+        .upsert(
+          { unique_device_id: 'push:' + fcmToken.slice(-40), fcm_token: fcmToken },
+          { onConflict: 'unique_device_id' }
+        );
     } catch (error) {
       console.error('Error saving token to datastore:', error);
     }

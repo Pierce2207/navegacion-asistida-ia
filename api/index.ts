@@ -53,6 +53,7 @@ try {
 
 app.get("/settings", async (req, res) => {
   try {
+    await rememberCompanionToken(); // la placa consulta /settings seguido: buen momento para guardar
     const deviceId = req.query.device_id;
   
     if (!deviceId) {
@@ -169,6 +170,28 @@ app.post("/settings", async (req, res) => {
   }
 });
 
+// Varios celulares: la app (APK actual) siempre guarda su token en la fila 'companion_app',
+// asi que cada celular que la abre pisa al anterior. Para no perderlos, copiamos ese token a una
+// fila propia 'push:<final del token>' cada vez que pasamos por aqui. Las versiones nuevas de la
+// app ya crean esa fila ellas mismas al abrirse.
+async function rememberCompanionToken() {
+  try {
+    const { data } = await supabase
+      .from('tokens')
+      .select('fcm_token')
+      .eq('unique_device_id', 'companion_app')
+      .maybeSingle();
+    const token = data && data.fcm_token;
+    if (!token) return;
+    await supabase
+      .from('tokens')
+      .upsert({ unique_device_id: 'push:' + token.slice(-40), fcm_token: token },
+              { onConflict: 'unique_device_id', ignoreDuplicates: true });
+  } catch (err) {
+    console.error('rememberCompanionToken:', err);
+  }
+}
+
 // Partial Push Notification
 async function sendPartialNotification(token, data) {
   const title = String(data.title || "Alerta de Murdock");
@@ -243,20 +266,28 @@ app.post("/notifications", async (req, res) => {
       console.error('Error saving alert to Supabase:', insertError);
     }
 
-    const { data: tokenData, error } = await supabase
-      .from('tokens')
-      .select('fcm_token')
-      .eq('unique_device_id', 'companion_app')
-      .single();
-
-    const token = tokenData && tokenData.fcm_token;
-    if (error || !token) {
-      console.error('Error fetching token from Supabase:', error);
+    await rememberCompanionToken();
+    const { data: rows, error } = await supabase.from('tokens').select('unique_device_id, fcm_token');
+    const tokens = [...new Set((rows || []).map((r) => r.fcm_token).filter(Boolean))];
+    if (error || tokens.length === 0) {
+      console.error('Error fetching tokens from Supabase:', error);
       return res.status(404).json({ error: "FCM token not found", alert_saved: !insertError });
     }
 
-    await sendPartialNotification(token, data);
-    res.json({ status: "OK", alert_saved: !insertError });
+    // Enviar a todos los celulares registrados; borrar los tokens que Firebase ya no acepta
+    // (app desinstalada o token renovado) para no seguir intentando con ellos.
+    const results = await Promise.allSettled(tokens.map((t) => sendPartialNotification(t, data)));
+    const deadTokens = tokens.filter((t, i) => {
+      const r = results[i];
+      const code = r.status === 'rejected' && r.reason && r.reason.code;
+      return code === 'messaging/registration-token-not-registered' ||
+             code === 'messaging/invalid-registration-token';
+    });
+    if (deadTokens.length) {
+      await supabase.from('tokens').delete().in('fcm_token', deadTokens);
+    }
+    const sent = results.filter((r) => r.status === 'fulfilled').length;
+    res.json({ status: sent > 0 ? "OK" : "FAILED", sent, total: tokens.length, removed: deadTokens.length, alert_saved: !insertError });
   } catch (error) {
     console.error('Error sending notification:', error);
     res.status(500).json({ error: "Internal server error" });
