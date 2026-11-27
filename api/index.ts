@@ -171,8 +171,23 @@ app.post("/settings", async (req, res) => {
 
 // Partial Push Notification
 async function sendPartialNotification(token, data) {
+  const title = String(data.title || "Alerta de Murdock");
+  const body = String(data.message || "");
   return admin.messaging().send({
     token,
+    // "notification" hace que Android muestre la alerta aunque la app este cerrada o en
+    // segundo plano (sin depender de que el codigo JS de la app este corriendo).
+    // Con la app abierta, Android no la muestra y la app la dibuja con notifee (onMessage).
+    notification: { title, body },
+    android: {
+      priority: "high", // entrega inmediata aunque el celular este en reposo (Doze)
+      notification: {
+        channelId: "messages", // canal "Alertas de emergencia" que crea la app (importancia alta)
+        sound: "default",
+        defaultVibrateTimings: true,
+        visibility: "public",
+      },
+    },
     data: {
       type: "partial_notification",
       notifee: JSON.stringify({
