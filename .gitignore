@@ -25,3 +25,6 @@ Thumbs.db
 __pycache__/
 
 .vercel
+
+# Respaldos de firmware compilado: llevan las claves de secrets.cpp dentro
+firmware/respaldo/

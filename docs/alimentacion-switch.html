@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alimentación y switch</title>
+<style>
+:root {
+  --bg: #f6f7f4; --surface: #ffffff; --fg: #1b211d; --muted: #5b665e; --line: #d9ded7;
+  --board: #1f5c45; --pos: #c2410c; --neg: #374151; --mid: #b45309; --v5: #dc2626; --chg: #7c3aed;
+  --warn-bg: #fff4e5; --warn-fg: #7a3b00; --ok-bg: #e9f6ee; --ok-fg: #14532d;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121714; --surface: #1a201c; --fg: #e6ebe6; --muted: #9aa69d; --line: #2d362f;
+    --board: #6fcf9f; --pos: #fb8a5c; --neg: #a3adbb; --mid: #f2b45a; --v5: #f87171; --chg: #c4a5ff;
+    --warn-bg: #2b2114; --warn-fg: #f5c98a; --ok-bg: #15281c; --ok-fg: #a7e3bd; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121714; --surface: #1a201c; --fg: #e6ebe6; --muted: #9aa69d; --line: #2d362f;
+  --board: #6fcf9f; --pos: #fb8a5c; --neg: #a3adbb; --mid: #f2b45a; --v5: #f87171; --chg: #c4a5ff;
+  --warn-bg: #2b2114; --warn-fg: #f5c98a; --ok-bg: #15281c; --ok-fg: #a7e3bd; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--font); }
+main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; } h2 { font-size: 1.15rem; margin: 30px 0 8px; }
+p.sub { color: var(--muted); margin: 0 0 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+svg { width: 100%; height: auto; display: block; }
+svg text { font-family: var(--font); fill: var(--fg); }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+code { font-family: var(--mono); font-size: .9em; background: var(--line); padding: 1px 5px; border-radius: 4px; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+.ok { background: var(--ok-bg); color: var(--ok-fg); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Alimentación con baterías y switch</h1>
+<p class="sub">2 × 18650 → BMS 2S → switch → LM2596 (5 V) → ESP32-CAM y módulos</p>
+
+<div class="card">
+<svg viewBox="0 0 900 470" role="img" aria-label="Esquema: dos baterías 18650 en serie al BMS por B menos, BM y B más; del BMS salen P más y P menos; el cargador va a P más y P menos; P más pasa por el switch y llega a IN más del LM2596; P menos va a IN menos; la salida OUT más de 5 voltios y OUT menos van al capacitor de 1000 microfaradios y a la ESP32-CAM.">
+  <!-- Baterias -->
+  <g>
+    <rect x="30" y="60" width="120" height="56" rx="10" fill="none" stroke="var(--board)" stroke-width="2.5"/>
+    <text x="90" y="85" text-anchor="middle" font-weight="700">18650 #1</text>
+    <text x="90" y="104" text-anchor="middle" font-size="12" fill="var(--muted)">3.7–4.2 V</text>
+    <text x="22" y="92" text-anchor="end" font-size="14" font-weight="700" fill="var(--neg)">−</text>
+    <text x="158" y="92" font-size="14" font-weight="700" fill="var(--pos)">+</text>
+    <rect x="30" y="200" width="120" height="56" rx="10" fill="none" stroke="var(--board)" stroke-width="2.5"/>
+    <text x="90" y="225" text-anchor="middle" font-weight="700">18650 #2</text>
+    <text x="90" y="244" text-anchor="middle" font-size="12" fill="var(--muted)">3.7–4.2 V</text>
+    <text x="22" y="232" text-anchor="end" font-size="14" font-weight="700" fill="var(--neg)">−</text>
+    <text x="158" y="232" font-size="14" font-weight="700" fill="var(--pos)">+</text>
+  </g>
+  <!-- BMS -->
+  <rect x="250" y="40" width="150" height="250" rx="10" fill="none" stroke="var(--board)" stroke-width="2.5"/>
+  <text x="325" y="66" text-anchor="middle" font-weight="700">BMS 2S</text>
+  <text x="325" y="84" text-anchor="middle" font-size="12" fill="var(--muted)">HX-2S-JH20</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="14">
+    <text x="262" y="122">B−</text><text x="262" y="172">BM</text><text x="262" y="232">B+</text>
+    <text x="388" y="132" text-anchor="end">P+</text><text x="388" y="242" text-anchor="end">P−</text>
+  </g>
+  <!-- cell wires -->
+  <polyline points="30,88 14,88 14,117 256,117" fill="none" stroke="var(--neg)" stroke-width="3"/>
+  <polyline points="150,88 190,88 190,167 256,167" fill="none" stroke="var(--mid)" stroke-width="3"/>
+  <polyline points="30,228 14,228 14,150 190,150" fill="none" stroke="var(--mid)" stroke-width="3"/>
+  <circle cx="190" cy="150" r="4.5" fill="var(--mid)"/>
+  <polyline points="150,228 256,228" fill="none" stroke="var(--pos)" stroke-width="3"/>
+  <text x="200" y="145" font-size="11" fill="var(--muted)" text-anchor="start">punto medio</text>
+  <!-- Charger -->
+  <rect x="250" y="360" width="150" height="70" rx="10" fill="none" stroke="var(--chg)" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <text x="325" y="388" text-anchor="middle" font-weight="700" fill="var(--chg)">Cargador 2S</text>
+  <text x="325" y="408" text-anchor="middle" font-size="12" fill="var(--muted)">8.4 V (nunca 3S)</text>
+  <polyline points="400,127 450,127" fill="none" stroke="var(--pos)" stroke-width="3"/>
+  <polyline points="400,237 470,237" fill="none" stroke="var(--neg)" stroke-width="3"/>
+  <polyline points="450,127 450,395 400,395" fill="none" stroke="var(--chg)" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <polyline points="470,237 470,415 400,415" fill="none" stroke="var(--chg)" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <circle cx="450" cy="127" r="4.5" fill="var(--pos)"/><circle cx="470" cy="237" r="4.5" fill="var(--neg)"/>
+  <text x="408" y="388" font-size="11" fill="var(--chg)">+</text><text x="408" y="428" font-size="11" fill="var(--chg)">−</text>
+  <!-- Switch -->
+  <line x1="450" y1="127" x2="520" y2="127" stroke="var(--pos)" stroke-width="3"/>
+  <rect x="520" y="100" width="90" height="54" rx="8" fill="none" stroke="var(--fg)" stroke-width="2.5"/>
+  <circle cx="540" cy="127" r="4" fill="var(--fg)"/><circle cx="590" cy="127" r="4" fill="var(--fg)"/>
+  <line x1="540" y1="127" x2="586" y2="112" stroke="var(--fg)" stroke-width="2.5"/>
+  <text x="565" y="94" text-anchor="middle" font-weight="700" font-size="13">SWITCH KCD</text>
+  <text x="565" y="172" text-anchor="middle" font-size="11" fill="var(--muted)">corta solo el +</text>
+  <!-- LM2596 -->
+  <rect x="660" y="40" width="210" height="130" rx="10" fill="none" stroke="var(--board)" stroke-width="2.5"/>
+  <text x="765" y="66" text-anchor="middle" font-weight="700">LM2596</text>
+  <text x="765" y="84" text-anchor="middle" font-size="12" fill="var(--muted)">ajustado a 5.0 V</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="13">
+    <text x="672" y="132">IN+</text><text x="672" y="157">IN−</text>
+    <text x="858" y="132" text-anchor="end">OUT+</text><text x="858" y="157" text-anchor="end">OUT−</text>
+  </g>
+  <line x1="610" y1="127" x2="666" y2="127" stroke="var(--pos)" stroke-width="3"/>
+  <polyline points="470,237 470,185 640,185 640,152 666,152" fill="none" stroke="var(--neg)" stroke-width="3"/>
+  <!-- Output -->
+  <polyline points="860,127 885,127 885,215 805,215" fill="none" stroke="var(--v5)" stroke-width="3"/>
+  <polyline points="860,152 875,152 875,330 805,330" fill="none" stroke="var(--neg)" stroke-width="3"/>
+  <!-- cap -->
+      <line x1="805" y1="215" x2="805" y2="258" stroke="var(--v5)" stroke-width="3"/>
+  <line x1="785" y1="258" x2="825" y2="258" stroke="var(--fg)" stroke-width="3"/>
+  <path d="M785 274 Q805 264 825 274" fill="none" stroke="var(--fg)" stroke-width="3"/>
+  <line x1="805" y1="270" x2="805" y2="330" stroke="var(--neg)" stroke-width="3"/>
+  <text x="780" y="255" text-anchor="end" font-size="13" font-weight="700" fill="var(--v5)">+</text>
+  <text x="780" y="290" text-anchor="end" font-size="11" fill="var(--muted)">− franja</text>
+  <text x="812" y="300" font-size="12" font-weight="700">1000 µF</text>
+  <text x="812" y="315" font-size="11" fill="var(--muted)">25 V</text>
+  <!-- ESP -->
+  <rect x="530" y="200" width="170" height="150" rx="10" fill="none" stroke="var(--board)" stroke-width="2.5"/>
+  <text x="615" y="226" text-anchor="middle" font-weight="700">ESP32-CAM</text>
+  <text x="615" y="244" text-anchor="middle" font-size="11" fill="var(--muted)">+ MAX98357A (VIN)</text>
+  <text x="615" y="259" text-anchor="middle" font-size="11" fill="var(--muted)">+ GPS (VCC)</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="14">
+    <text x="690" y="300" text-anchor="end" fill="var(--v5)">5V</text>
+    <text x="690" y="335" text-anchor="end">GND</text>
+  </g>
+  <polyline points="805,215 720,215 720,295 700,295" fill="none" stroke="var(--v5)" stroke-width="3"/>
+  <polyline points="805,330 700,330" fill="none" stroke="var(--neg)" stroke-width="3"/>
+  <circle cx="805" cy="215" r="4.5" fill="var(--v5)"/><circle cx="805" cy="330" r="4.5" fill="var(--neg)"/>
+  <!-- legend -->
+  <g font-size="12">
+    <line x1="530" y1="400" x2="560" y2="400" stroke="var(--pos)" stroke-width="3"/><text x="566" y="404">+ batería (7–8.4 V)</text>
+    <line x1="530" y1="422" x2="560" y2="422" stroke="var(--v5)" stroke-width="3"/><text x="566" y="426">+5 V regulado</text>
+    <line x1="720" y1="400" x2="750" y2="400" stroke="var(--neg)" stroke-width="3"/><text x="756" y="404">GND / negativo</text>
+    <line x1="720" y1="422" x2="750" y2="422" stroke="var(--mid)" stroke-width="3"/><text x="756" y="426">punto medio (BM)</text>
+  </g>
+</svg>
+</div>
+
+<h2>Cable por cable</h2>
+<table>
+  <tr><th>Desde</th><th>Hasta</th><th>Nota</th></tr>
+  <tr><td>− de la batería #1</td><td><code>B−</code> del BMS</td><td></td></tr>
+  <tr><td>+ de la #1 <b>y</b> − de la #2 (unidos)</td><td><code>BM</code> del BMS</td><td>Punto medio: así el BMS cuida cada celda</td></tr>
+  <tr><td>+ de la batería #2</td><td><code>B+</code> del BMS</td><td></td></tr>
+  <tr><td><code>P+</code> del BMS</td><td>pata 1 del <b>switch</b></td><td>El cargador (+) también va aquí, antes del switch</td></tr>
+  <tr><td>pata 2 del switch</td><td><code>IN+</code> del LM2596</td><td></td></tr>
+  <tr><td><code>P−</code> del BMS</td><td><code>IN−</code> del LM2596</td><td>El cargador (−) también va aquí. El negativo no pasa por el switch</td></tr>
+  <tr><td><code>OUT+</code> del LM2596</td><td><code>5V</code> de la ESP32-CAM (+ VIN del MAX, VCC del GPS)</td><td>Como ya estaba</td></tr>
+  <tr><td><code>OUT−</code> del LM2596</td><td><code>GND</code> común</td><td>Como ya estaba</td></tr>
+  <tr><td>Capacitor 1000 µF</td><td>+ a 5V, franja (−) a GND</td><td>Lo más cerca posible de la ESP</td></tr>
+</table>
+
+<div class="ok"><b>Switch KCD con 2 patas:</b> da igual cuál va a P+ y cuál a IN+.<br>
+<b>Con 3 patas:</b> usa la del <b>medio</b> y una de los costados. Si es de los que tienen luz, la tercera pata va a GND (si no, la luz no prende, pero el switch funciona igual).<br>
+Como el cargador va <b>antes</b> del switch, las baterías se cargan aunque el equipo esté apagado.</div>
+
+<h2>Medir antes de prender</h2>
+<ol>
+  <li>Switch en <b>OFF</b>, batería puesta: entre <code>P+</code> y <code>P−</code> → <b>7.4–8.4 V</b>.</li>
+  <li>Switch en OFF: entre <code>IN+</code> del LM2596 y GND → <b>0 V</b> (comprueba que el switch corta).</li>
+  <li>Modo continuidad, switch OFF: <code>5V</code> ↔ <code>GND</code> de la ESP → <b>no debe pitar</b>.</li>
+  <li>Switch en <b>ON</b>: <code>OUT+</code> del LM2596 → <b>4.9–5.2 V</b>. Si pasa de 5.3 V, apaga y gira el tornillo del potenciómetro.</li>
+  <li>En la ESP32-CAM: <code>5V</code>–<code>GND</code> ≈ 5 V y <code>3V3</code>–<code>GND</code> ≈ 3.3 V.</li>
+  <li>Después de 30 s, toca: nada debe quemar.</li>
+</ol>
+
+<div class="warn"><b>Cuidados:</b> suelda con las baterías <b>fuera</b> · que el + y el − de la batería nunca se toquen (un corto en 18650 calienta mucho y rápido) · termocontraíble en cada unión · solo el cargador 2S (8.4 V) · el 5V del grabador MB ya <b>no</b> se conecta: ahora la placa se alimenta solo de la batería.</div>
+</main>
+</body>
+</html>

@@ -135,6 +135,7 @@ public:
         overrideLon = lon;
         hasLocationOverride = true;
     }
+    void clearLocationOverride() { hasLocationOverride = false; }
 
     // A user command is queued, being spoken or sent, and Gemini hasn't answered it yet
     bool isAwaitingCommandReply() const { return commandPendingSince != 0 || queueSize > 0 || voiceCommandActive; }

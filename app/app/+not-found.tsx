@@ -10,7 +10,12 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ title: '¡Ups!' }} />
       <ThemedView style={styles.container}>
         <ThemedText type="title">Esta pantalla no existe.</ThemedText>
-        <Link href="/" style={styles.link}>
+        <Link
+          href="/"
+          style={styles.link}
+          accessibilityRole="link"
+          accessibilityLabel="Volver al inicio"
+          accessibilityHint="Regresa a la pantalla de alertas.">
           <ThemedText type="link">Volver al inicio</ThemedText>
         </Link>
       </ThemedView>
@@ -26,6 +31,8 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   link: {
+    minHeight: 48,
+    justifyContent: 'center',
     marginTop: 15,
     paddingVertical: 15,
   },

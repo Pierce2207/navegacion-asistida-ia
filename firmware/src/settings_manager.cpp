@@ -25,8 +25,6 @@ bool SettingsManager::fetchSettings() {
         
         if (httpCode == HTTP_CODE_OK) {
             String response = http.getString();
-            Serial.println("Settings API Response:");
-            Serial.println(response);
             
             // Parse JSON response
             JsonDocument doc;
@@ -42,6 +40,8 @@ bool SettingsManager::fetchSettings() {
             if (doc.containsKey("language")) {
                 currentSettings.language = doc["language"].as<String>();
                 currentSettings.volume = doc["volume"] | 50;
+                currentSettings.hasDemoMode = doc["demo_mode"].is<bool>();
+                currentSettings.demoMode = doc["demo_mode"] | false;
                 currentSettings.isValid = true;
                 lastFetchTime = millis();
                 
@@ -106,4 +106,24 @@ String SettingsManager::getLanguage() {
 
 bool SettingsManager::refreshSettings() {
     return fetchSettings();
+}
+
+bool SettingsManager::pushDemoMode(bool on) {
+    if (WiFi.status() != WL_CONNECTED) {
+        return false;
+    }
+    HTTPClient http;
+    if (!http.begin(notificationsApiUrl + "/settings")) {
+        return false;
+    }
+    http.addHeader("Content-Type", "application/json");
+    http.setTimeout(10000);
+    int code = http.POST(String("{\"device_id\":\"companion_app\",\"demo_mode\":") + (on ? "true" : "false") + "}");
+    http.end();
+    Serial.printf("📡 Demo mode saved to the app settings: HTTP %d\n", code);
+    if (code == HTTP_CODE_OK) {
+        currentSettings.demoMode = on;
+        return true;
+    }
+    return false;
 }

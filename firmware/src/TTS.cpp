@@ -74,6 +74,19 @@ bool TTS::speakText(const String& text, const String& language) {
     unsigned long startTime = millis();
 
     if (hasDeepgramVoice(language)) {
+        // Primero en streaming (suena mientras descarga). Si no llego a sonar nada, se sigue
+        // abajo con el metodo de siempre (descargar todo y luego reproducir).
+        bool started = false;
+        if (speakDeepgramStreaming(text, language, &started)) {
+            Serial.printf("✅ TTS complete! Total time: %lu ms\n", millis() - startTime);
+            releaseSpeakerAccess();
+            return !is_cancellation_requested;
+        }
+        if (started || is_cancellation_requested) {
+            releaseSpeakerAccess();
+            return false;
+        }
+        Serial.println("⚠️ Streaming TTS failed before playing - falling back to full download");
         Serial.println("🔄 Requesting audio synthesis from Deepgram...");
         if (!callDeepgramAPI(text, language, &audioData, &dataSize)) {
             Serial.println("TTS: Failed to download audio from Deepgram");
@@ -134,6 +147,271 @@ bool TTS::speakText(const String& text, const String& language) {
     releaseSpeakerAccess();
     
     return playResult && !is_cancellation_requested;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Voz en streaming: pide el MP3 a Deepgram y lo decodifica y reproduce mientras va llegando,
+// en vez de esperar el archivo entero (ahorraba 2-4 s por respuesta).
+// Memoria: el parlante (16 KB de DMA interna) se instala recien cuando la conexion TLS ya esta
+// abierta y hay ~0.6 s de audio en cola; antes, tenerlos a ambos durante el handshake hacia fallar
+// el TLS. Si el parlante no se puede abrir, se termina de descargar y se reproduce al final.
+// ---------------------------------------------------------------------------------------------
+static String jsonEscape(const String& s) {
+    String out;
+    out.reserve(s.length() + 8);
+    for (size_t i = 0; i < s.length(); i++) {
+        char c = s[i];
+        if (c == '"' || c == '\\') { out += '\\'; out += c; }
+        else if (c == '\n') out += "\\n";
+        else if (c == '\r') {}
+        else out += c;
+    }
+    return out;
+}
+
+static String deepgramModelParam(const String& language) {
+    if (language.startsWith("es") || language == "spanish") return "&model=aura-2-celeste-es";
+    if (language == "fr" || language == "french") return "&model=aura-asteria-fr";
+    if (language == "de" || language == "german") return "&model=aura-asteria-de";
+    if (language == "pt" || language == "portuguese") return "&model=aura-asteria-pt";
+    if (language == "it" || language == "italian") return "&model=aura-asteria-it";
+    return "&model=aura-asteria-en";
+}
+
+bool TTS::speakDeepgramStreaming(const String& text, const String& language, bool* started) {
+    *started = false;
+    const unsigned long t0 = millis();
+    Serial.printf("🤖 Deepgram TTS (streaming MP3): \"%s\" (language: %s)\n", text.c_str(), language.c_str());
+
+    if (deepgramApiKey.length() < 10 || WiFi.status() != WL_CONNECTED) return false;
+    if (ESP.getFreeHeap() < 50000) {
+        Serial.printf("❌ Streaming TTS: low heap (%u)\n", ESP.getFreeHeap());
+        return false;
+    }
+
+    const size_t PREBUFFER_BYTES = 2500;   // ~0.6 s de voz a 32 kbps antes de empezar a sonar
+    const size_t DECODE_MIN_BYTES = 1500;  // > un frame MP3 completo, para no decodificar a medias
+    const size_t OUT_MAX = 2400;           // muestras de salida por frame (1152 a >= 8 kHz -> <= 2305)
+
+    size_t cap = 32768;
+    uint8_t* mp3 = (uint8_t*)ps_malloc(cap);
+    short* frame = (short*)ps_malloc(2304 * sizeof(short));
+    int16_t* out = (int16_t*)ps_malloc(OUT_MAX * sizeof(int16_t));
+    HMP3Decoder dec = MP3InitDecoder();
+    if (!mp3 || !frame || !out || !dec) {
+        Serial.println("❌ Streaming TTS: no memory for buffers");
+        if (mp3) free(mp3);
+        if (frame) free(frame);
+        if (out) free(out);
+        if (dec) MP3FreeDecoder(dec);
+        return false;
+    }
+
+    WiFiClientSecure client;
+    client.setInsecure();
+    HTTPClient http;
+    String url = "https://api.deepgram.com/v1/speak?encoding=mp3&bitrate=32000" + deepgramModelParam(language);
+    bool ok = false;
+
+    if (!http.begin(client, url)) {
+        Serial.println("❌ Streaming TTS: http.begin failed");
+    } else {
+        http.addHeader("Content-Type", "application/json");
+        http.addHeader("Authorization", "Token " + deepgramApiKey);
+        http.addHeader("Accept-Encoding", "identity");
+        http.addHeader("Connection", "close");
+        http.setTimeout(20000);
+        http.setReuse(false);
+        http.useHTTP10(true);  // sin chunked encoding: el stream crudo es MP3 puro
+
+        int code = http.POST("{\"text\":\"" + jsonEscape(text) + "\"}");
+        Serial.printf("Deepgram TTS HTTP %d at %lu ms\n", code, millis() - t0);
+        WiFiClient* stream = (code == HTTP_CODE_OK) ? http.getStreamPtr() : nullptr;
+
+        if (stream) {
+            size_t have = 0, pos = 0;
+            bool playing = false, speakerFailed = false, streamDone = false;
+            int inRate = 0;
+            double phase = 1.0;     // posicion del remuestreo (ver abajo)
+            int16_t prev = 0;
+            size_t bytesToI2S = 0;
+            unsigned long lastData = millis();
+            int frames = 0;
+
+            while (!is_cancellation_requested) {
+                // 1) Traer lo que haya llegado
+                int avail = stream->available();
+                if (avail > 0) {
+                    if (have + (size_t)avail > cap) {
+                        size_t newCap = cap + max((size_t)avail, (size_t)32768);
+                        uint8_t* grown = (uint8_t*)ps_realloc(mp3, newCap);
+                        if (!grown) { Serial.println("❌ Streaming TTS: buffer grow failed"); break; }
+                        mp3 = grown;
+                        cap = newCap;
+                    }
+                    int n = stream->readBytes(mp3 + have, min(avail, 4096));
+                    if (n > 0) { have += n; lastData = millis(); }
+                } else if (!http.connected() || millis() - lastData > 15000) {
+                    streamDone = true;
+                }
+
+                // 2) Abrir el parlante cuando ya hay audio en cola
+                if (!playing && !speakerFailed) {
+                    if (have - pos >= PREBUFFER_BYTES || (streamDone && have > pos)) {
+                        if (requestSpeakerAccess()) {
+                            playing = true;
+                            *started = true;
+                            i2s_zero_dma_buffer(I2S_PORT);
+                            if (onPlaybackStart) {
+                                void (*fn)() = onPlaybackStart;
+                                onPlaybackStart = nullptr;
+                                fn();
+                            }
+                            Serial.printf("⏱️ First audio at %lu ms (buffered %u bytes)\n", millis() - t0, have - pos);
+                        } else {
+                            Serial.println("⚠️ Streaming TTS: speaker busy - will play after download");
+                            speakerFailed = true;
+                        }
+                    } else if (streamDone) {
+                        break;  // termino sin audio
+                    } else {
+                        vTaskDelay(1);
+                        continue;
+                    }
+                }
+                if (speakerFailed) {
+                    if (streamDone) break;
+                    vTaskDelay(1);
+                    continue;
+                }
+
+                // 3) Decodificar un frame y mandarlo al parlante
+                size_t left = have - pos;
+                if (left >= DECODE_MIN_BYTES || (streamDone && left > 0)) {
+                    unsigned char* p = mp3 + pos;
+                    int bl = (int)left;
+                    int sync = MP3FindSyncWord(p, bl);
+                    if (sync < 0) {
+                        if (streamDone) {
+                            pos = have;
+                        } else {
+                            size_t keep = have > 3 ? have - 3 : 0;  // conservar una posible cabecera partida
+                            if (keep > pos) pos = keep;
+                            vTaskDelay(1);
+                        }
+                        continue;
+                    }
+                    p += sync;
+                    bl -= sync;
+                    int err = MP3Decode(dec, &p, &bl, frame, 0);
+                    pos = p - mp3;
+                    if (err == ERR_MP3_INDATA_UNDERFLOW) {
+                        if (streamDone) pos = have;
+                        else vTaskDelay(1);
+                        continue;
+                    }
+                    if (err != ERR_MP3_NONE) {
+                        if (pos < have) pos++;  // saltar un byte y resincronizar (igual que decodeMp3ToPcm)
+                        continue;
+                    }
+
+                    MP3FrameInfo fi;
+                    MP3GetLastFrameInfo(dec, &fi);
+                    if (fi.outputSamps <= 0 || fi.nChans <= 0) continue;
+                    if (inRate == 0) inRate = fi.samprate;
+                    size_t n = fi.outputSamps / fi.nChans;
+                    if (fi.nChans == 2) {
+                        for (size_t i = 0; i < n; i++) frame[i] = (short)(((int32_t)frame[2 * i] + frame[2 * i + 1]) / 2);
+                    }
+
+                    // Remuestreo lineal continuo a 16 kHz. v[0] = ultima muestra del frame
+                    // anterior, v[k] = frame[k-1]; se generan salidas mientras phase < n.
+                    double step = (double)inRate / SAMPLE_RATE;
+                    size_t o = 0;
+                    while (phase < (double)n && o < OUT_MAX) {
+                        size_t idx = (size_t)phase;
+                        double f = phase - idx;
+                        int16_t a = (idx == 0) ? prev : frame[idx - 1];
+                        int16_t b = frame[idx];
+                        out[o++] = (int16_t)(a + (b - a) * f);
+                        phase += step;
+                    }
+                    phase -= n;
+                    prev = frame[n - 1];
+
+                    if (o > 0) {
+                        applySoftwareGain((uint8_t*)out, o * sizeof(int16_t));
+                        size_t written = 0;
+                        if (i2s_write(I2S_PORT, out, o * sizeof(int16_t), &written, portMAX_DELAY) != ESP_OK) {
+                            Serial.println("❌ Streaming TTS: I2S write error");
+                            break;
+                        }
+                        bytesToI2S += written;
+                    }
+                    if (++frames % 16 == 0) vTaskDelay(1);  // alimentar el watchdog
+                } else if (streamDone) {
+                    break;
+                } else {
+                    vTaskDelay(1);
+                }
+            }
+
+            Serial.printf("🎵 Streamed %u MP3 bytes -> %u PCM bytes (%d Hz) in %lu ms\n",
+                          have, bytesToI2S, inRate, millis() - t0);
+
+            if (playing && bytesToI2S > 0) {
+                size_t pad = SAMPLE_RATE * 2 / 10;  // 100 ms de silencio contra el ruido final
+                uint8_t* silence = (uint8_t*)ps_calloc(pad, 1);
+                if (silence) {
+                    size_t w;
+                    i2s_write(I2S_PORT, silence, pad, &w, 1000);
+                    free(silence);
+                }
+                const unsigned long dmaRingMs = (8UL * 1024UL * 1000UL) / SAMPLE_RATE;
+                delay(dmaRingMs + 50);  // lo que queda en el anillo DMA
+                i2s_zero_dma_buffer(I2S_PORT);
+                delay(50);
+                ok = !is_cancellation_requested;
+            }
+
+            http.end();
+
+            // Respaldo: el parlante no se pudo abrir con la conexion activa -> reproducir ahora
+            if (speakerFailed && have > 0 && !is_cancellation_requested) {
+                int16_t* pcm = nullptr;
+                size_t samples = 0;
+                int rate = 0;
+                if (decodeMp3ToPcm(mp3, have, &pcm, &samples, &rate)) {
+                    if (rate != SAMPLE_RATE) {
+                        size_t rc = 0;
+                        int16_t* rs = resamplePcmLinear(pcm, samples, rate, SAMPLE_RATE, &rc);
+                        free(pcm);
+                        pcm = rs;
+                        samples = rc;
+                    }
+                    if (pcm) {
+                        if (onPlaybackStart) {
+                            void (*fn)() = onPlaybackStart;
+                            onPlaybackStart = nullptr;
+                            fn();
+                        }
+                        *started = true;
+                        ok = playAudioData((uint8_t*)pcm, samples * sizeof(int16_t)) && !is_cancellation_requested;
+                        free(pcm);
+                    }
+                }
+            }
+        } else {
+            if (code > 0) Serial.println(http.getString());
+            http.end();
+        }
+    }
+
+    MP3FreeDecoder(dec);
+    free(frame);
+    free(out);
+    free(mp3);
+    return ok;
 }
 
 bool TTS::streamDeepgramAPI(const String& text, const String& language) {

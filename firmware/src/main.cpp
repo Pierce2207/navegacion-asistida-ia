@@ -11,6 +11,7 @@
 #include "haptic_driver.h"
 #include "navigation.h"
 #include "ota_update.h"
+#include <Preferences.h>
 
 VisionAssistant visionAssistant;
 TTS tts;
@@ -23,6 +24,20 @@ bool hapticsAvailable = false;
 SemaphoreHandle_t i2cMutex = NULL;
 volatile bool sos_requested = false;  // set by the button task, sent from the main loop
 Navigator navigator;
+
+// MODO DEMO cambiable sin recompilar: por voz ("Visión, activa el modo demo") o desde la app.
+// La placa cree que esta en la Plaza San Martin y "camina" sola a la siguiente esquina de la ruta.
+// Se guarda en la flash (sobrevive al apagado). El firmware -e demo arranca siempre en demo.
+#ifdef TEST_FAKE_GPS_LAT
+const double DEMO_LAT = TEST_FAKE_GPS_LAT, DEMO_LON = TEST_FAKE_GPS_LON;
+#else
+const double DEMO_LAT = -12.0517, DEMO_LON = -77.0345;  // Plaza San Martin, Lima
+#endif
+volatile bool demoMode = false;
+bool demoResetPosition = true;   // volver al punto de partida al activar la demo
+bool demoSyncPending = false;    // avisar a la app (POST /settings) de un cambio hecho por voz
+bool lastAppDemo = false;        // ultimo valor visto en la app: solo se aplica cuando cambia alli
+void setDemoMode(bool on, bool announce);
 
 // GPS state for the shared hazard network check (separate from the places-API tracker)
 GPSData last_hazard_check_gps;
@@ -177,6 +192,14 @@ void toolHandler(const String& toolName, const String& jsonParams) {
         navigator.requestRoute(destination);  // fetched from the main loop, see navigator.update()
     } else if (toolName == "stopNavigation") {
         navigator.stop(true);
+    } else if (toolName == "setDemoMode") {
+        JsonDocument doc;
+        if (deserializeJson(doc, jsonParams)) {
+            Serial.println("Failed to parse setDemoMode JSON");
+            return;
+        }
+        setDemoMode(doc["enabled"] | false, true);
+        demoSyncPending = true;  // que la app muestre el mismo estado
      } else {
          Serial.printf("Tool call handler invoked for unknown tool: %s\n", toolName.c_str());
      }
@@ -773,6 +796,21 @@ void setup() {
     // igual se pueda reemplazar sin abrir la carcasa (ver ota_update.h)
     otaSafeModeCheck();
     otaStart();
+
+    // Modo demo guardado en la flash (el firmware -e demo arranca siempre en demo)
+#ifdef TEST_FAKE_GPS_LAT
+    demoMode = true;
+#else
+    {
+        Preferences prefs;
+        if (prefs.begin("murdock", true)) {
+            demoMode = prefs.getBool("demo", false);
+            prefs.end();
+        }
+    }
+#endif
+    lastAppDemo = demoMode;
+    Serial.printf("🧪 Demo mode at boot: %s\n", demoMode ? "ON" : "OFF");
     
     // Print core info
     Serial.printf("Setup running on core: %d\n", xPortGetCoreID());
@@ -963,6 +1001,9 @@ void setup() {
     AudioCommand readyCmd;
     readyCmd.type = AudioCommandType::SPEAK_TEXT;
     String readyText = settingsManager.getLanguage().startsWith("es") ? "Listo." : "Ready.";
+    if (demoMode) {
+        readyText += settingsManager.getLanguage().startsWith("es") ? " Modo demo." : " Demo mode.";
+    }
     strncpy(readyCmd.text, readyText.c_str(), sizeof(readyCmd.text) - 1);
     readyCmd.text[sizeof(readyCmd.text) - 1] = '\0';
     if (xQueueSend(audioCommandQueue, &readyCmd, 0) != pdTRUE) {
@@ -1068,6 +1109,11 @@ void process_audio() {
 void wakeSearchTask(void *pvParameters) {
     while (true) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        if (otaInProgress()) {  // no ocupar el WiFi mientras llega un firmware nuevo
+            wakeSearchHit = false;
+            wakeSearchBusy = false;
+            continue;
+        }
         // Use Deepgram's search API for wake word detection instead of transcription
         Serial.println("🔍 Searching for wake words using Deepgram search API...");
         bool hit = deepgramClient.searchForWakeWords(stt_temp_buffer, WAKE_WORD_BUFFER_SIZE, WAKE_WORDS, WAKE_WORDS_COUNT, 0.60f);
@@ -1095,6 +1141,12 @@ void audioTask(void *pvParameters) {
     unsigned long recording_start_time = 0;
     
     while (true) {
+        // Firmware nuevo llegando por WiFi: no leer el mic ni mandar audio a Deepgram (cada busqueda
+        // de "Vision" sube ~96 KB y saturaba el WiFi: la subida OTA se cortaba con Error 4)
+        if (otaInProgress()) {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            continue;
+        }
         // Check for commands from the main core
         AudioCommand receivedCmd;
         // Speech and wake word search must not overlap: each opens a TLS connection (~40KB heap),
@@ -1374,6 +1426,8 @@ void audioTask(void *pvParameters) {
                 }
 
                 unsigned long elapsed = millis() - recording_start_time;
+                // Diagnostico para ajustar el corte por silencio con datos reales (ruido de fondo)
+                Serial.printf("🎚️ rec %lums level %.0f floor %.0f quiet %d\n", elapsed, level, floorLevel, silent_windows);
                 if (speech_detected && silent_windows >= 7) {          // 1.4 s of quiet after speech (1 s cut "Dime... qué ves" at the pause)
                     Serial.println("🔇 Sustained silence detected - stopping recording");
                     shouldStopForSilence = true;
@@ -1644,14 +1698,13 @@ static bool deviceBusyForNetwork() {
 
 // Only a real GPS fix: in the demo build the position is simulated and must not be reported
 static bool realGpsFix(double& lat, double& lon) {
-#ifdef TEST_FAKE_GPS_LAT
-    return false;
-#else
+    if (demoMode) {
+        return false;
+    }
     GPSData g = visionAssistant.getCurrentGPSData();
     lat = g.latitude;
     lon = g.longitude;
     return g.isValid;
-#endif
 }
 
 void checkNearbyHazards() {
@@ -1928,33 +1981,62 @@ void navNetwork(bool start) {
 const unsigned long GUIDE_QUIET_MS = 2500;
 const unsigned long GUIDE_EVERY_MS = 8000;
 #ifndef TEST_FAKE_WALK_MS
-#define TEST_FAKE_WALK_MS 10000
+#define TEST_FAKE_WALK_MS 20000
 #endif
 
-// Position used for navigation (a fake one in the desk-test builds)
+// Position used for navigation (a fake one in demo mode)
 bool currentFix(double& lat, double& lon) {
-#ifdef TEST_FAKE_GPS_LAT
-    static double fakeLat = TEST_FAKE_GPS_LAT, fakeLon = TEST_FAKE_GPS_LON;
-#ifdef TEST_FAKE_WALK
-    // "Walk" to the next maneuver every TEST_FAKE_WALK_MS so the whole route can be heard at a desk
-    static unsigned long lastHop = 0;
-    double nLat, nLon;
-    if (millis() - lastHop > TEST_FAKE_WALK_MS && navigator.nextStepLocation(nLat, nLon)) {
-        lastHop = millis();
-        fakeLat = nLat;
-        fakeLon = nLon;
-        Serial.printf("🧪 Fake GPS jumps to the next maneuver (%.6f, %.6f)\n", fakeLat, fakeLon);
+    if (demoMode) {
+        static double fakeLat = DEMO_LAT, fakeLon = DEMO_LON;
+        static unsigned long lastHop = 0;
+        if (demoResetPosition) {
+            fakeLat = DEMO_LAT;
+            fakeLon = DEMO_LON;
+            lastHop = millis();
+            demoResetPosition = false;
+        }
+        // "Walk" to the next maneuver every TEST_FAKE_WALK_MS so the whole route can be heard at a desk
+        double nLat, nLon;
+        if (millis() - lastHop > TEST_FAKE_WALK_MS && navigator.nextStepLocation(nLat, nLon)) {
+            lastHop = millis();
+            fakeLat = nLat;
+            fakeLon = nLon;
+            Serial.printf("🧪 Fake GPS jumps to the next maneuver (%.6f, %.6f)\n", fakeLat, fakeLon);
+        }
+        lat = fakeLat;
+        lon = fakeLon;
+        return true;
     }
-#endif
-    lat = fakeLat;
-    lon = fakeLon;
-    return true;
-#else
     GPSData g = visionAssistant.getCurrentGPSData();
     lat = g.latitude;
     lon = g.longitude;
     return g.isValid;
-#endif
+}
+
+// Turns demo mode on/off at runtime (voice tool or the app) and remembers it across power-offs
+void setDemoMode(bool on, bool announce) {
+    bool changed = (on != demoMode);
+    demoMode = on;
+    Preferences prefs;
+    if (prefs.begin("murdock", false)) {
+        prefs.putBool("demo", on);
+        prefs.end();
+    }
+    if (changed) {
+        if (navigator.isActive()) {
+            navigator.stop(false);  // the route belonged to the other position
+        }
+        demoResetPosition = true;
+        visionAssistant.setCurrentAddress("");  // looked up again for the new position
+        if (!on) {
+            visionAssistant.clearLocationOverride();
+        }
+    }
+    Serial.printf("🧪 Demo mode %s\n", on ? "ON (fake GPS at Plaza San Martin)" : "OFF (real GPS)");
+    if (announce) {
+        navSpeak(on ? "Modo demo activado. Estás en la Plaza San Martín. Pídeme, por ejemplo, llévame a la Plaza de Armas."
+                    : "Modo demo desactivado. Ahora uso el GPS real.");
+    }
 }
 
 // Keeps the street address of the current position fresh for "where am I?" (sent with frames)
@@ -1993,6 +2075,14 @@ void loop() {
     // Firmware nuevo llegando por WiFi: parar todo (motores incluidos) y dejarle la red y la CPU
     if (otaInProgress()) {
         static bool stopped = false;
+        // Cortar Gemini: si sigue abierto le llegan datos que nadie lee (ws.loop no corre aqui),
+        // se llenan los buffers de red y la subida OTA se cae con Error 4. Al terminar el OTA la
+        // placa se reinicia, asi que no hace falta reconectar.
+        static bool geminiDropped = false;
+        if (!geminiDropped) {
+            visionAssistant.dropConnectionForMemory();
+            geminiDropped = true;
+        }
         if (!stopped && hapticsAvailable && xSemaphoreTake(i2cMutex, pdMS_TO_TICKS(200)) == pdTRUE) {
             haptics.allOff();
             xSemaphoreGive(i2cMutex);
@@ -2052,9 +2142,9 @@ void loop() {
     {
         double lat, lon;
         bool fix = currentFix(lat, lon);
-#ifdef TEST_FAKE_GPS_LAT
-        visionAssistant.setLocationOverride(lat, lon);
-#endif
+        if (demoMode) {
+            visionAssistant.setLocationOverride(lat, lon);
+        }
         navigator.update(fix, lat, lon);
         updateCurrentAddress(fix, lat, lon);
     }
@@ -2109,16 +2199,38 @@ void loop() {
         lastGPSStatus = millis();
     }
     
-    // Refresh language settings every 5 minutes
-    static unsigned long lastLanguageUpdate = 0;
-    if (millis() - lastLanguageUpdate > 300000) { // 5 minutes
-        if (WiFi.status() == WL_CONNECTED) {
-            Serial.println("🔄 Refreshing language settings...");
-            String currentLanguage = settingsManager.getLanguage();
-            deepgramClient.setDefaultLanguage(currentLanguage);
-            tts.setDefaultLanguage(currentLanguage);
+    // App settings every 30 s (idioma, volumen y el interruptor "Modo demo"), and the voice
+    // demo change saved back to the app. Only when quiet, like the hazard requests.
+    static unsigned long lastSettingsPoll = 0;
+    if (WiFi.status() == WL_CONNECTED && !deviceBusyForNetwork()) {
+        if (demoSyncPending) {
+            navNetwork(true);
+            if (settingsManager.pushDemoMode(demoMode)) {
+                lastAppDemo = demoMode;
+                demoSyncPending = false;
+            }
+            navNetwork(false);
+            lastSettingsPoll = millis();  // don't read back right away
+        } else if (millis() - lastSettingsPoll > 30000) {
+            lastSettingsPoll = millis();
+            navNetwork(true);
+            bool ok = settingsManager.refreshSettings();
+            navNetwork(false);
+            if (ok) {
+                const UserSettings& s = settingsManager.cached();
+                deepgramClient.setDefaultLanguage(s.language);
+                tts.setDefaultLanguage(s.language);
+                tts.setVolume(s.volume / 100.0f);
+                // Only a change made in the app counts: a voice change isn't undone by an old value
+                if (s.hasDemoMode && s.demoMode != lastAppDemo) {
+                    lastAppDemo = s.demoMode;
+                    if (s.demoMode != demoMode) {
+                        Serial.println("📱 Demo mode changed from the app");
+                        setDemoMode(s.demoMode, true);
+                    }
+                }
+            }
         }
-        lastLanguageUpdate = millis();
     }
     
     // Set a 2-second delay in the main loop to control the Gemini sending rate.

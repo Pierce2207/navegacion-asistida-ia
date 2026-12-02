@@ -92,6 +92,9 @@ private:
     String translateTtsLanguageCode(const String& language);
     bool streamDeepgramAPI(const String& text);  // Streaming method for raw PCM
     bool streamDeepgramAPI(const String& text, const String& language);  // Streaming method with language
+    // MP3 de Deepgram que empieza a sonar mientras se descarga. *started = true si llego a
+    // sonar algo (en ese caso no hay que reintentar con el metodo de descargar todo).
+    bool speakDeepgramStreaming(const String& text, const String& language, bool* started);
     void cleanupAudioData(uint8_t* audioData);
     void applySoftwareGain(uint8_t* audioData, size_t dataSize);  // Apply software gain to audio data
     

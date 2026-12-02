@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grabador y GPS</title>
+<style>
+:root {
+  --bg: #f6f7f4; --surface: #ffffff; --fg: #1b211d; --muted: #5b665e; --line: #d9ded7;
+  --board: #1f5c45; --v5: #c2410c; --gnd: #374151; --sig: #1d4ed8; --sig2: #7c3aed; --io0: #0f766e;
+  --res: #b5651d; --warn-bg: #fff4e5; --warn-fg: #7a3b00; --ok-bg: #e9f6ee; --ok-fg: #14532d;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121714; --surface: #1a201c; --fg: #e6ebe6; --muted: #9aa69d; --line: #2d362f;
+    --board: #6fcf9f; --v5: #fb8a5c; --gnd: #a3adbb; --sig: #8fb0ff; --sig2: #c4a5ff; --io0: #5eead4;
+    --res: #e0995a; --warn-bg: #2b2114; --warn-fg: #f5c98a; --ok-bg: #15281c; --ok-fg: #a7e3bd; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121714; --surface: #1a201c; --fg: #e6ebe6; --muted: #9aa69d; --line: #2d362f;
+  --board: #6fcf9f; --v5: #fb8a5c; --gnd: #a3adbb; --sig: #8fb0ff; --sig2: #c4a5ff; --io0: #5eead4;
+  --res: #e0995a; --warn-bg: #2b2114; --warn-fg: #f5c98a; --ok-bg: #15281c; --ok-fg: #a7e3bd; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--font); }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+p.sub { color: var(--muted); margin: 0 0 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+svg { width: 100%; height: auto; display: block; }
+svg text { font-family: var(--font); fill: var(--fg); }
+.mono { font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+code { font-family: var(--mono); font-size: .9em; background: var(--line); padding: 1px 5px; border-radius: 4px; }
+pre { font-family: var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+.ok { background: var(--ok-bg); color: var(--ok-fg); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+ol li, ul li { margin-bottom: 6px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Grabador ESP32-CAM-MB → placa soldada</h1>
+<p class="sub">Para la primera subida por cable, la que instala el OTA. Después todo se sube por WiFi.</p>
+
+<div class="card">
+<svg viewBox="0 0 760 440" role="img" aria-label="Diagrama: cuatro cables dupont del grabador MB a la ESP32-CAM soldada (GND, U0R, U0T, IO0), el 5V del MB sin conectar, y el TX del GPS llegando al U0R a través de una resistencia de 1 kilo-ohm.">
+  <!-- MB -->
+  <rect x="20" y="50" width="200" height="290" rx="10" fill="none" stroke="var(--board)" stroke-width="2.5"/>
+  <text x="120" y="78" text-anchor="middle" font-weight="700" font-size="16">ESP32-CAM-MB</text>
+  <text x="120" y="96" text-anchor="middle" font-size="12" fill="var(--muted)">(grabador, suelto)</text>
+  <rect x="85" y="28" width="70" height="26" rx="4" fill="var(--line)"/>
+  <text x="120" y="46" text-anchor="middle" font-size="12" font-weight="600">USB → laptop</text>
+  <text x="200" y="128" text-anchor="end" class="mono" font-size="14" fill="var(--v5)">5V</text>
+  <text x="245" y="132" font-size="13" fill="var(--v5)" font-weight="700">✕ NO conectar</text>
+  <text x="200" y="168" text-anchor="end" class="mono" font-size="14">GND</text>
+  <text x="200" y="218" text-anchor="end" class="mono" font-size="14">U0R</text>
+  <text x="200" y="268" text-anchor="end" class="mono" font-size="14">U0T</text>
+  <text x="200" y="318" text-anchor="end" class="mono" font-size="14">IO0</text>
+  <rect x="40" y="296" width="54" height="30" rx="5" fill="none" stroke="var(--io0)" stroke-width="2"/>
+  <text x="67" y="316" text-anchor="middle" font-size="11" fill="var(--io0)" font-weight="700">botón IO0</text>
+  <!-- ESP -->
+  <rect x="540" y="50" width="200" height="290" rx="10" fill="none" stroke="var(--board)" stroke-width="2.5"/>
+  <text x="640" y="78" text-anchor="middle" font-weight="700" font-size="16">ESP32-CAM</text>
+  <text x="640" y="96" text-anchor="middle" font-size="12" fill="var(--muted)">(soldada en la carcasa)</text>
+  <text x="560" y="168" class="mono" font-size="14">GND</text>
+  <text x="560" y="218" class="mono" font-size="14">U0R <tspan fill="var(--muted)" font-size="12">(GPIO3)</tspan></text>
+  <text x="560" y="268" class="mono" font-size="14">U0T <tspan fill="var(--muted)" font-size="12">(GPIO1)</tspan></text>
+  <text x="560" y="318" class="mono" font-size="14">IO0</text>
+  <!-- wires -->
+  <line x1="206" y1="163" x2="554" y2="163" stroke="var(--gnd)" stroke-width="3.5"/>
+  <line x1="206" y1="213" x2="554" y2="213" stroke="var(--sig)" stroke-width="3.5"/>
+  <line x1="206" y1="263" x2="554" y2="263" stroke="var(--sig2)" stroke-width="3.5"/>
+  <line x1="206" y1="313" x2="554" y2="313" stroke="var(--io0)" stroke-width="3.5"/>
+  <g font-size="12" fill="var(--muted)">
+    <text x="300" y="155">dupont 1</text><text x="300" y="205">dupont 2</text>
+    <text x="300" y="255">dupont 3</text><text x="300" y="305">dupont 4</text>
+  </g>
+  <!-- GPS + resistor -->
+  <rect x="250" y="370" width="150" height="56" rx="8" fill="none" stroke="var(--board)" stroke-width="2"/>
+  <text x="325" y="394" text-anchor="middle" font-weight="700" font-size="14">GPS NEO-6M</text>
+  <text x="325" y="413" text-anchor="middle" class="mono" font-size="12">TX</text>
+  <line x1="400" y1="398" x2="430" y2="398" stroke="var(--sig)" stroke-width="3"/>
+  <polyline points="430,398 436,388 446,408 456,388 466,408 476,388 486,408 492,398" fill="none" stroke="var(--res)" stroke-width="3"/>
+  <text x="461" y="380" text-anchor="middle" font-size="13" font-weight="700" fill="var(--res)">1 kΩ</text>
+  <polyline points="492,398 510,398 510,213" fill="none" stroke="var(--sig)" stroke-width="3"/>
+  <circle cx="510" cy="213" r="6" fill="var(--sig)"/>
+  <text x="518" y="420" font-size="11" fill="var(--muted)">cable que ya existe,</text>
+  <text x="518" y="434" font-size="11" fill="var(--muted)">cortado y con la resistencia en medio</text>
+</svg>
+</div>
+
+<table style="margin-top:14px">
+  <tr><th>Cable</th><th>MB (pin del zócalo)</th><th>ESP32-CAM soldada</th></tr>
+  <tr><td><span class="dot" style="background:var(--gnd)"></span>1</td><td><code>GND</code></td><td><code>GND</code> (cualquiera)</td></tr>
+  <tr><td><span class="dot" style="background:var(--sig)"></span>2</td><td><code>U0R</code></td><td><code>U0R</code></td></tr>
+  <tr><td><span class="dot" style="background:var(--sig2)"></span>3</td><td><code>U0T</code></td><td><code>U0T</code></td></tr>
+  <tr><td><span class="dot" style="background:var(--io0)"></span>4</td><td><code>IO0</code></td><td><code>IO0</code></td></tr>
+  <tr><td style="color:var(--v5)">✕</td><td><code>5V</code> / <code>3V3</code></td><td><b>No se conectan</b>: la placa usa su propia batería</td></tr>
+</table>
+<p>Es <b>mismo nombre con mismo nombre</b> (no se cruzan): el MB está hecho para que la ESP se enchufe encima, así que cada hueco del zócalo ya va al pin del mismo nombre. Si al subir sale <code>No serial data received</code>, intercambia los cables 2 y 3.</p>
+
+<h2>Pasos para la primera subida</h2>
+<ol>
+  <li>Equipo <b>apagado</b> (switch en OFF). Pon los 4 duponts.</li>
+  <li>Conecta el USB del MB a la laptop.</li>
+  <li><b>Mantén apretado el botón IO0 del MB</b>, prende el switch del equipo y suelta el botón después de 1 segundo. Así la ESP entra en modo grabación.</li>
+  <li>En la carpeta <code>firmware/</code>:
+    <pre>pio run -e esp32cam -t upload</pre>
+    Si se queda en <code>Connecting....___</code>, repite el paso 3.</li>
+  <li>Cuando termine: apaga, quita el cable 4 (IO0) y prende. Con el monitor serie (<code>pio device monitor</code>) debe aparecer <code>[OTA] Activo: murdock.local</code>.</li>
+  <li>Desconecta el MB. Desde ahora, con la laptop en <b>la misma red WiFi</b> que la placa (el hotspot del celular sirve):
+    <pre>pio run -e ota -t upload</pre></li>
+</ol>
+
+<h2>¿Por qué la resistencia de 1 kΩ en el TX del GPS?</h2>
+<p>El pin <code>U0R</code> (GPIO3) es la <b>entrada</b> de datos de la ESP. Lo usan dos cosas: el GPS, que manda su ubicación todo el tiempo, y el grabador cuando sube el firmware. Si los dos hablan a la vez por el mismo cable, chocan: la subida falla y dos salidas se pelean directamente.</p>
+<ul>
+  <li><b>Con 1 kΩ en serie</b>, la señal del GPS llega "débil" y la del grabador, que entra directo, le gana. La subida funciona y la corriente del choque queda limitada a ~3 mA, que no daña nada.</li>
+  <li><b>En uso normal</b> (sin grabador), la entrada de la ESP casi no consume corriente, así que la resistencia no afecta: el GPS funciona igual.</li>
+</ul>
+<div class="ok"><b>No hay que soldar otro cable.</b> Se corta el cable que ya va del TX del GPS al GPIO3, se suelda la resistencia en medio y se cubre con termocontraíble. Mejor cerca de la ESP. Sirve cualquier valor de 470 Ω a 2.2 kΩ.</div>
+<p><b>¿Se quema si el TX no está suelto?</b> No. Que antes se dijera "desconectar el TX del GPS" no era porque se quemara: era porque <b>la subida fallaba</b>. La resistencia resuelve eso sin tener que desoldar cada vez. Y el TX del NEO-6M sale a 3.3 V aunque el módulo se alimente con 5 V, así que es seguro para la ESP.</p>
+
+<div class="warn"><b>No hacer:</b> conectar el 5V del MB mientras la batería está puesta (serían dos fuentes peleando) · enchufar la ESP en el MB · prender el equipo con el cable IO0 conectado a GND si no vas a grabar (no arranca el programa).</div>
+</main>
+</body>
+</html>

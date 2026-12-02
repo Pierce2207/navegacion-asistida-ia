@@ -10,7 +10,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
@@ -20,30 +19,15 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { HaloColors } from '@/constants/Colors';
 
 type DeviceSettings = {
-  device_name: string;
-  wake_word: string;
   language: string;
   volume: number;
-  danger_sensitivity: string;
-  button_press_behavior: string;
-  auto_distress_timeout: number;
-  notify_companion: boolean;
-  location_sharing_enabled: boolean;
-  vibration_enabled: boolean;
+  demo_mode: boolean;
 };
 
-// Mirrors the API's /settings defaults for the fields this screen edits.
 const DEFAULT_SETTINGS: DeviceSettings = {
-  device_name: '',
-  wake_word: 'Visión',
   language: 'es',
   volume: 100,
-  danger_sensitivity: 'medium',
-  button_press_behavior: 'confirm_safe',
-  auto_distress_timeout: 10,
-  notify_companion: true,
-  location_sharing_enabled: true,
-  vibration_enabled: true,
+  demo_mode: false,
 };
 
 type Option<T> = { label: string; value: T };
@@ -52,24 +36,7 @@ const LANGUAGE_OPTIONS: Option<string>[] = [
   // Plain 'es' (not es-PE/es-ES): it's what Deepgram STT expects as its language param
   { label: 'Español', value: 'es' },
   { label: 'Inglés (EE. UU.)', value: 'en-US' },
-  { label: 'Chino (simplificado)', value: 'zh-CN' },
 ];
-
-const SENSITIVITY_OPTIONS: Option<string>[] = [
-  { label: 'Baja', value: 'low' },
-  { label: 'Media', value: 'medium' },
-  { label: 'Alta', value: 'high' },
-];
-
-const BUTTON_BEHAVIOR_OPTIONS: Option<string>[] = [
-  { label: 'Enviar alerta', value: 'send_alert' },
-  { label: 'Confirmar que estoy bien', value: 'confirm_safe' },
-];
-
-const TIMEOUT_OPTIONS: Option<number>[] = [5, 10, 15, 30, 60].map((seconds) => ({
-  label: `${seconds} segundos`,
-  value: seconds,
-}));
 
 const clampVolume = (value: number) => Math.min(100, Math.max(0, value));
 
@@ -80,30 +47,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         {title}
       </Text>
       {children}
-    </View>
-  );
-}
-
-function LabeledInput({
-  label,
-  value,
-  onChangeText,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        style={styles.input}
-        value={value}
-        onChangeText={onChangeText}
-        accessibilityLabel={label}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
     </View>
   );
 }
@@ -131,12 +74,20 @@ function Dropdown<T extends string | number>({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityHint={`Abre las opciones para cambiar ${label.toLowerCase()}.`}
         accessibilityValue={{ text: selectedLabel }}>
         <Text style={styles.dropdownValue}>{selectedLabel}</Text>
         <Text style={styles.dropdownCaret}>▾</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setOpen(false)}
+            accessibilityRole="button"
+            accessibilityLabel={`Cerrar opciones de ${label.toLowerCase()}`}
+            accessibilityHint="Cierra la lista sin cambiar la selección."
+          />
           <View style={styles.modalSheet}>
             <Text style={styles.modalTitle}>{label}</Text>
             {options.map((option) => (
@@ -144,6 +95,8 @@ function Dropdown<T extends string | number>({
                 key={String(option.value)}
                 style={styles.modalOption}
                 accessibilityRole="button"
+                accessibilityLabel={`Seleccionar ${option.label}`}
+                accessibilityHint={`Establece ${option.label} como ${label.toLowerCase()}.`}
                 accessibilityState={{ selected: option.value === value }}
                 onPress={() => {
                   onChange(option.value);
@@ -159,7 +112,7 @@ function Dropdown<T extends string | number>({
               </Pressable>
             ))}
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </View>
   );
@@ -197,6 +150,7 @@ function VolumeSlider({ value, onChange }: { value: number; onChange: (value: nu
         }}
         accessibilityRole="adjustable"
         accessibilityLabel="Volumen"
+        accessibilityHint="Desliza para ajustar el volumen o usa los botones para cambiarlo en pasos de diez por ciento."
         accessibilityValue={{ min: 0, max: 100, now: value, text: `${value}%` }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(event) => {
@@ -221,14 +175,16 @@ function VolumeSlider({ value, onChange }: { value: number; onChange: (value: nu
           style={styles.stepperButton}
           onPress={() => onChange(clampVolume(value - 10))}
           accessibilityRole="button"
-          accessibilityLabel="Bajar el volumen 10 por ciento">
+          accessibilityLabel="Bajar el volumen 10 por ciento"
+          accessibilityHint="Reduce el volumen en diez puntos.">
           <Text style={styles.stepperText}>- 10%</Text>
         </Pressable>
         <Pressable
           style={styles.stepperButton}
           onPress={() => onChange(clampVolume(value + 10))}
           accessibilityRole="button"
-          accessibilityLabel="Subir el volumen 10 por ciento">
+          accessibilityLabel="Subir el volumen 10 por ciento"
+          accessibilityHint="Aumenta el volumen en diez puntos.">
           <Text style={styles.stepperText}>+ 10%</Text>
         </Pressable>
       </View>
@@ -236,24 +192,15 @@ function VolumeSlider({ value, onChange }: { value: number; onChange: (value: nu
   );
 }
 
-function ToggleRow({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
+function UpcomingOption({ label }: { label: string }) {
   return (
-    <View style={styles.toggleRow}>
-      <Text style={styles.toggleLabel}>{label}</Text>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: HaloColors.blue }}
-        accessibilityLabel={label}
-      />
+    <View
+      style={styles.upcomingOption}
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={`${label}. Próximamente.`}>
+      <Text style={styles.upcomingLabel}>{label}</Text>
+      <Text style={styles.upcomingStatus}>Próximamente</Text>
     </View>
   );
 }
@@ -279,20 +226,12 @@ export default function SettingsScreen() {
       }
       const data = await response.json();
       setSettings({
-        device_name: data.device_name ?? DEFAULT_SETTINGS.device_name,
-        wake_word: data.wake_word ?? DEFAULT_SETTINGS.wake_word,
-        language: data.language ?? DEFAULT_SETTINGS.language,
-        volume: data.volume ?? DEFAULT_SETTINGS.volume,
-        danger_sensitivity: data.danger_sensitivity ?? DEFAULT_SETTINGS.danger_sensitivity,
-        button_press_behavior: data.button_press_behavior ?? DEFAULT_SETTINGS.button_press_behavior,
-        auto_distress_timeout: data.auto_distress_timeout ?? DEFAULT_SETTINGS.auto_distress_timeout,
-        notify_companion: data.notify_companion ?? DEFAULT_SETTINGS.notify_companion,
-        location_sharing_enabled:
-          data.location_sharing_enabled ?? DEFAULT_SETTINGS.location_sharing_enabled,
-        vibration_enabled: data.vibration_enabled ?? DEFAULT_SETTINGS.vibration_enabled,
+        language: data.language === 'en-US' ? 'en-US' : DEFAULT_SETTINGS.language,
+        volume: typeof data.volume === 'number' ? clampVolume(data.volume) : DEFAULT_SETTINGS.volume,
+        demo_mode: data.demo_mode === true,
       });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar los ajustes');
+    } catch {
+      setError('No se pudieron cargar los ajustes. Comprueba la conexión e inténtalo de nuevo.');
     } finally {
       setLoading(false);
     }
@@ -309,14 +248,19 @@ export default function SettingsScreen() {
       const response = await fetch(`${getApiBaseUrl()}/settings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ device_id: COMPANION_DEVICE_ID, ...settings }),
+        body: JSON.stringify({
+          device_id: COMPANION_DEVICE_ID,
+          language: settings.language,
+          volume: settings.volume,
+          demo_mode: settings.demo_mode,
+        }),
       });
       if (!response.ok) {
         throw new Error(`No se pudieron guardar los ajustes (error ${response.status})`);
       }
       Alert.alert('Ajustes guardados', 'Los ajustes del dispositivo se actualizaron.');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron guardar los ajustes');
+    } catch {
+      setError('No se pudieron guardar los ajustes. Comprueba la conexión e inténtalo de nuevo.');
     } finally {
       setSaving(false);
     }
@@ -335,18 +279,6 @@ export default function SettingsScreen() {
           <ActivityIndicator color={HaloColors.blue} style={styles.loader} />
         ) : (
           <>
-            <Section title="Dispositivo">
-              <LabeledInput
-                label="Nombre del dispositivo"
-                value={settings.device_name}
-                onChangeText={(text) => update('device_name', text)}
-              />
-              <LabeledInput
-                label="Palabra de activación"
-                value={settings.wake_word}
-                onChangeText={(text) => update('wake_word', text)}
-              />
-            </Section>
             <Section title="Idioma y voz">
               <Dropdown
                 label="Idioma"
@@ -356,49 +288,41 @@ export default function SettingsScreen() {
               />
               <VolumeSlider value={settings.volume} onChange={(value) => update('volume', value)} />
             </Section>
-            <Section title="Alertas">
-              <Dropdown
-                label="Sensibilidad a peligros"
-                value={settings.danger_sensitivity}
-                options={SENSITIVITY_OPTIONS}
-                onChange={(value) => update('danger_sensitivity', value)}
-              />
-              <Dropdown
-                label="Botón de emergencia"
-                value={settings.button_press_behavior}
-                options={BUTTON_BEHAVIOR_OPTIONS}
-                onChange={(value) => update('button_press_behavior', value)}
-              />
-              <Dropdown
-                label="Tiempo para alerta automática"
-                value={settings.auto_distress_timeout}
-                options={TIMEOUT_OPTIONS}
-                onChange={(value) => update('auto_distress_timeout', value)}
-              />
+            <Section title="Modo demo">
+              <View style={styles.switchRow}>
+                <View style={styles.switchTextBox}>
+                  <Text style={styles.switchLabel}>GPS simulado</Text>
+                  <Text style={styles.switchHint}>
+                    Para presentar en interiores: el dispositivo cree que está en la Plaza San Martín y
+                    recorre la ruta solo. Se aplica en menos de un minuto después de guardar. También
+                    puedes decir «Visión, activa el modo demo».
+                  </Text>
+                </View>
+                <Switch
+                  value={settings.demo_mode}
+                  onValueChange={(value) => update('demo_mode', value)}
+                  trackColor={{ true: HaloColors.blue, false: HaloColors.border }}
+                  accessibilityLabel="Modo demo"
+                  accessibilityHint="Activa el GPS simulado para presentaciones. Guarda los ajustes para aplicarlo."
+                />
+              </View>
             </Section>
-            <Section title="Funciones">
-              <ToggleRow
-                label="Avisar al acompañante"
-                value={settings.notify_companion}
-                onChange={(value) => update('notify_companion', value)}
-              />
-              <ToggleRow
-                label="Compartir ubicación"
-                value={settings.location_sharing_enabled}
-                onChange={(value) => update('location_sharing_enabled', value)}
-              />
-              <ToggleRow
-                label="Vibración"
-                value={settings.vibration_enabled}
-                onChange={(value) => update('vibration_enabled', value)}
-              />
+            <Section title="Próximamente">
+              <View style={styles.upcomingList}>
+                <UpcomingOption label="Palabra de activación" />
+                <UpcomingOption label="Patrón háptico" />
+                <UpcomingOption label="Vibración" />
+                <UpcomingOption label="Sensibilidad a peligros" />
+                <UpcomingOption label="Tipos de alerta" />
+              </View>
             </Section>
             <Pressable
               style={[styles.button, styles.buttonPrimary, saving && styles.buttonDisabled]}
               onPress={saveSettings}
               disabled={saving}
               accessibilityRole="button"
-              accessibilityLabel="Guardar ajustes">
+              accessibilityLabel="Guardar ajustes"
+              accessibilityHint="Guarda el idioma, el volumen y el modo demo.">
               <Text style={styles.buttonPrimaryText}>
                 {saving ? 'Guardando…' : 'Guardar ajustes'}
               </Text>
@@ -407,14 +331,16 @@ export default function SettingsScreen() {
               style={[styles.button, styles.buttonOutlineRed]}
               onPress={() => setSettings(DEFAULT_SETTINGS)}
               accessibilityRole="button"
-              accessibilityLabel="Restablecer valores">
+              accessibilityLabel="Restablecer valores"
+              accessibilityHint="Restablece el idioma a español, el volumen al cien por ciento y apaga el modo demo.">
               <Text style={styles.buttonOutlineRedText}>Restablecer valores</Text>
             </Pressable>
             <Pressable
               style={[styles.button, styles.buttonOutlineBlue]}
               onPress={loadSettings}
               accessibilityRole="button"
-              accessibilityLabel="Volver a cargar">
+              accessibilityLabel="Volver a cargar"
+              accessibilityHint="Descarta los cambios sin guardar y carga los ajustes actuales.">
               <Text style={styles.buttonOutlineBlueText}>Volver a cargar</Text>
             </Pressable>
           </>
@@ -473,17 +399,8 @@ const styles = StyleSheet.create({
     color: HaloColors.textPrimary,
     marginBottom: 6,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: HaloColors.border,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: HaloColors.textPrimary,
-    backgroundColor: HaloColors.card,
-  },
   dropdown: {
+    minHeight: 48,
     borderWidth: 1,
     borderColor: HaloColors.border,
     borderRadius: 8,
@@ -522,6 +439,8 @@ const styles = StyleSheet.create({
   modalOption: {
     paddingHorizontal: 16,
     paddingVertical: 14,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   modalOptionText: {
     fontSize: 15,
@@ -532,7 +451,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   sliderTouchArea: {
-    height: 36,
+    height: 48,
     justifyContent: 'center',
   },
   sliderTrack: {
@@ -569,6 +488,7 @@ const styles = StyleSheet.create({
   },
   stepperButton: {
     flex: 1,
+    minHeight: 48,
     backgroundColor: HaloColors.background,
     borderRadius: 8,
     paddingVertical: 10,
@@ -579,17 +499,46 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  toggleRow: {
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 48,
+  },
+  switchTextBox: {
+    flex: 1,
+  },
+  switchLabel: {
+    fontSize: 15,
+    color: HaloColors.textPrimary,
+    marginBottom: 4,
+  },
+  switchHint: {
+    fontSize: 13,
+    color: HaloColors.textSecondary,
+  },
+  upcomingList: {
+    opacity: 0.62,
+  },
+  upcomingOption: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingVertical: 8,
   },
-  toggleLabel: {
+  upcomingLabel: {
+    flex: 1,
     fontSize: 15,
     color: HaloColors.textPrimary,
   },
+  upcomingStatus: {
+    fontSize: 13,
+    color: HaloColors.textSecondary,
+  },
   button: {
+    minHeight: 48,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',

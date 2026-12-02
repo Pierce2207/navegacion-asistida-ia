@@ -92,6 +92,7 @@ app.get("/settings", async (req, res) => {
         vibration_enabled: true,
         haptic_pattern: 'pulse',
         high_contrast_mode: false,
+        demo_mode: false,
         last_updated: new Date().toISOString(),
       };
 
@@ -123,6 +124,7 @@ const settingsValidators = {
   location_sharing_enabled: v => typeof v === 'boolean',
   vibration_enabled: v => typeof v === 'boolean',
   high_contrast_mode: v => typeof v === 'boolean',
+  demo_mode: v => typeof v === 'boolean',  // GPS simulado en la placa (Plaza San Martin)
   alert_types_enabled: v => Array.isArray(v) && v.every(t => typeof t === 'string'),
   emergency_contacts: v => Array.isArray(v),
 };

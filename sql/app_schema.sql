@@ -58,8 +58,12 @@ create table if not exists user_settings (
   haptic_pattern text not null default 'pulse',
   high_contrast_mode boolean not null default false,
   home_location text,
+  demo_mode boolean not null default false,
   last_updated timestamptz not null default now()
 );
+
+-- Interruptor "Modo demo" (dic 2026). En una base ya creada, correr solo esta linea:
+alter table user_settings add column if not exists demo_mode boolean not null default false;
 
 -- Este proyecto no tiene autenticacion de usuarios (el firmware y la app usan
 -- directamente la clave anonima de Supabase), asi que igual que hazards.sql,

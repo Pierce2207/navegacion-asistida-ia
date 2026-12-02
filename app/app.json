@@ -31,6 +31,12 @@
       "@react-native-firebase/app",
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permite a Murdock mostrar los peligros cercanos a tu ubicación."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",

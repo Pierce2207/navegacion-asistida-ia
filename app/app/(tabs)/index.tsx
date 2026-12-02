@@ -36,6 +36,7 @@ const TYPE_INFO: Record<string, { emoji: string; title: string; noun: string }> 
   fall: { emoji: '⚠️', title: 'CAÍDA DETECTADA', noun: 'alerta de caída' },
   sos: { emoji: '🆘', title: 'SOS', noun: 'alerta SOS' },
   emergency: { emoji: '🚨', title: 'EMERGENCIA', noun: 'alerta de emergencia' },
+  obstacle_alert: { emoji: '⚠️', title: 'PELIGRO DETECTADO', noun: 'alerta de peligro' },
 };
 
 // The database stores these in English; only what the user sees is translated
@@ -56,23 +57,22 @@ function alertTypeInfo(type: string | null) {
   if (type && TYPE_INFO[type]) {
     return TYPE_INFO[type];
   }
-  const readable = type ? type.replace(/_/g, ' ') : null;
   return {
     emoji: '⚠️',
-    title: readable ? readable.toUpperCase() : 'ALERTA',
-    noun: readable ? `alerta de ${readable}` : 'alerta',
+    title: 'OTRA ALERTA',
+    noun: 'alerta',
   };
 }
 
 function statusLabel(status: string | null) {
-  return STATUS_LABELS[status ?? ''] ?? (status ?? 'desconocido').replace(/_/g, ' ').toUpperCase();
+  return STATUS_LABELS[status ?? ''] ?? 'DESCONOCIDO';
 }
 
 function priorityLabel(priority: string | null) {
   if (!priority) {
     return undefined;
   }
-  return PRIORITY_LABELS[priority] ?? priority.toUpperCase();
+  return PRIORITY_LABELS[priority] ?? 'OTRA';
 }
 
 function statusColor(status: string | null) {
@@ -95,7 +95,7 @@ function formatTimestamp(iso: string) {
   const pad = (value: number) => String(value).padStart(2, '0');
   const hours = date.getHours();
   const twelveHour = hours % 12 === 0 ? 12 : hours % 12;
-  const meridiem = hours < 12 ? 'a.m.' : 'p.m.';
+  const meridiem = hours < 12 ? 'a. m.' : 'p. m.';
   return {
     time: `${twelveHour}:${pad(date.getMinutes())} ${meridiem}`,
     // día/mes/año, como se escribe en Perú
@@ -114,6 +114,7 @@ function StatCard({ count, label, color }: { count: number; label: string; color
     <View
       style={[styles.statCard, { backgroundColor: color }]}
       accessible
+      accessibilityRole="text"
       accessibilityLabel={`${count} ${label}`}>
       <Text style={styles.statCount}>{count}</Text>
       <Text style={styles.statLabel}>{label}</Text>
@@ -144,7 +145,7 @@ export default function HomeScreen() {
       .select('*')
       .order('timestamp', { ascending: false });
     if (fetchError) {
-      setError(fetchError.message);
+      setError('No se pudieron cargar las alertas. Comprueba la conexión e inténtalo de nuevo.');
       return;
     }
     setError(null);
@@ -192,7 +193,7 @@ export default function HomeScreen() {
         .single();
       if (updateError) {
         upsertAlert(alert);
-        Alert.alert('No se pudo actualizar', `La alerta no se actualizó: ${updateError.message}`);
+        Alert.alert('No se pudo actualizar', 'La alerta no se actualizó. Inténtalo de nuevo.');
         return;
       }
       upsertAlert(data);
@@ -271,7 +272,16 @@ export default function HomeScreen() {
           keyExtractor={(item) => String(item.id)}
           renderItem={renderAlert}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              title="Actualizando alertas"
+              accessibilityRole="button"
+              accessibilityLabel="Actualizar alertas"
+              accessibilityHint="Desliza hacia abajo para consultar las alertas nuevas."
+            />
+          }
           ListHeaderComponent={
             <>
               {error ? (
@@ -292,7 +302,14 @@ export default function HomeScreen() {
         transparent
         animationType="fade"
         onRequestClose={() => setSelected(null)}>
-        <Pressable style={styles.dialogBackdrop} onPress={() => setSelected(null)}>
+        <View style={styles.dialogBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setSelected(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar acciones de alerta"
+            accessibilityHint="Cierra esta ventana sin cambiar el estado de la alerta."
+          />
           <View style={styles.dialog}>
             <Text style={styles.dialogTitle} accessibilityRole="header">
               Acciones de la alerta
@@ -305,26 +322,29 @@ export default function HomeScreen() {
                 style={styles.dialogButton}
                 onPress={() => setSelected(null)}
                 accessibilityRole="button"
-                accessibilityLabel="Cancelar">
+                accessibilityLabel="Cancelar"
+                accessibilityHint="Cierra las acciones de esta alerta.">
                 <Text style={styles.dialogButtonText}>CANCELAR</Text>
               </Pressable>
               <Pressable
                 style={styles.dialogButton}
                 onPress={() => selected && updateStatus(selected, 'resolved')}
                 accessibilityRole="button"
-                accessibilityLabel="Marcar como resuelta">
+                accessibilityLabel="Marcar como resuelta"
+                accessibilityHint="Cambia el estado de la alerta a resuelta.">
                 <Text style={styles.dialogButtonText}>MARCAR COMO RESUELTA</Text>
               </Pressable>
               <Pressable
                 style={styles.dialogButton}
                 onPress={() => selected && updateStatus(selected, 'acknowledged')}
                 accessibilityRole="button"
-                accessibilityLabel="Marcar como atendida">
+                accessibilityLabel="Marcar como atendida"
+                accessibilityHint="Cambia el estado de la alerta a atendida.">
                 <Text style={styles.dialogButtonText}>MARCAR COMO ATENDIDA</Text>
               </Pressable>
             </View>
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </View>
   );
@@ -461,6 +481,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   dialogButton: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 8,
   },
