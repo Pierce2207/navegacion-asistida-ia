@@ -1,0 +1,33 @@
+# Lo que EAS (Expo) sube para compilar la app. Con este archivo EAS ya no mira .gitignore,
+# asi que aqui se deja fuera todo lo que no es la app, sobre todo las claves del firmware.
+firmware/
+api/
+docs/
+carcasa/
+sql/
+scripts/
+node_modules/
+.vercel/
+
+# Igual que app/.gitignore, PERO sin excluir google-services.json (Firebase para las
+# notificaciones push: tiene que llegar al build)
+app/node_modules/
+app/.expo/
+app/dist/
+app/web-build/
+app/expo-env.d.ts
+app/.kotlin/
+app/android/
+app/ios/
+app/supabase/
+app/app-example
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+*.tsbuildinfo
+.env
+.env*.local
+app/.env
