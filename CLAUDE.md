@@ -99,3 +99,11 @@ con salidas en alto: así los motores quedan apagados al encender.
   también reporta, app y alertas en español, entorno `demo` en platformio.ini, README corregido.
 - La placa quedó con el firmware real (`esp32cam`) y se entrega para soldar.
 - Pendientes: ver la sección "Pendientes" de `AGENTS.md`.
+
+## Estado (13 dic 2026) — reemplaza lo anterior donde se contradiga
+- El proyecto no pudo exponerse en el concurso: la AI-Thinker se quemó en el armado final (4 dic).
+- Nueva meta: **Huawei ICT Competition 2026-2027 (Innovation)** con MURDOCK 2.0 (ESP32-S3 + celular con
+  detector propio en MindSpore Lite + ToF + IMU + Huawei Cloud). Plan: `docs/plan_huawei_ict_2027.md`.
+  Resumen y pendientes actualizados en `AGENTS.md` ("Estado al 13 dic 2026").
+- PCB v1 (2 capas y una cara) en `hardware/pcb_murdock/`; no se va a pedir. Pruebas de Huawei Cloud en `huawei/`.
+- Al planificar entregas: decir de frente qué es lo más riesgoso y tener plan B (equipo de repuesto, video).

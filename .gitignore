@@ -28,3 +28,7 @@ __pycache__/
 
 # Respaldos de firmware compilado: llevan las claves de secrets.cpp dentro
 firmware/respaldo/
+
+# KiCad: preferencias locales
+*.kicad_prl
+fp-info-cache

@@ -1,0 +1,478 @@
+** Drc report for murdock_base_1cara.kicad_pcb **
+** Created on 2026-12-08T20:30:38 **
+** Report includes: Errors, Warnings **
+
+** Found 115 DRC violations **
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(162.4000 mm, 107.4000 mm): PTH pad 1 [+5V] of W14
+    @(161.1300 mm, 108.4200 mm): Footprint J2
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(181.4000 mm, 137.4000 mm): PTH pad 1 [P3] of W7
+    @(177.0000 mm, 138.0000 mm): Footprint U3
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(175.6000 mm, 159.8000 mm): PTH pad 1 [P0] of W5
+    @(177.0000 mm, 160.0000 mm): Footprint R3
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(179.8000 mm, 106.8000 mm): PTH pad 1 [GND] of W19
+    @(174.0000 mm, 105.0000 mm): Footprint J5
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(172.4000 mm, 105.6000 mm): PTH pad 1 [+3V3] of W18
+    @(174.0000 mm, 105.0000 mm): Footprint J5
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(186.0000 mm, 142.6000 mm): PTH pad 1 [IO4] of W9
+    @(177.0000 mm, 138.0000 mm): Footprint U3
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(178.6000 mm, 164.0000 mm): PTH pad 1 [P2] of W12
+    @(177.0000 mm, 164.0000 mm): Footprint R4
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(173.4000 mm, 173.4000 mm): PTH pad 1 [GND] of W21
+    @(169.0000 mm, 175.0000 mm): Footprint D4
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(166.0000 mm, 168.8000 mm): PTH pad 1 [GND] of W21
+    @(159.0000 mm, 167.5000 mm): Footprint D2
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(173.2000 mm, 170.8000 mm): PTH pad 1 [M3P] of W15
+    @(168.0000 mm, 171.0000 mm): Footprint D3
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(183.6000 mm, 168.6000 mm): PTH pad 1 [M3P] of W15
+    @(178.5000 mm, 170.0000 mm): Footprint Q3
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(177.0000 mm, 114.8000 mm): PTH pad 1 [IO4] of W8
+    @(176.0000 mm, 120.0000 mm): Footprint R1
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(166.4000 mm, 173.8000 mm): PTH pad 1 [B3] of W10
+    @(158.0000 mm, 175.0000 mm): Footprint R6
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(181.0000 mm, 168.6000 mm): PTH pad 1 [B3] of W10
+    @(178.5000 mm, 170.0000 mm): Footprint Q3
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(193.6000 mm, 159.0000 mm): PTH pad 1 [GND] of W24
+    @(190.0000 mm, 157.5000 mm): Footprint J9
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(169.0000 mm, 163.6000 mm): PTH pad 1 [+3V3] of W17
+    @(169.0000 mm, 162.0000 mm): Footprint Q2
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(175.2000 mm, 118.6000 mm): PTH pad 1 [+3V3] of W18
+    @(176.0000 mm, 120.0000 mm): Footprint R1
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(173.4000 mm, 116.8000 mm): PTH pad 1 [IO2] of W11
+    @(172.0000 mm, 112.0000 mm): Footprint J4
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(160.6000 mm, 163.6000 mm): PTH pad 1 [+3V3] of W17
+    @(160.0000 mm, 162.0000 mm): Footprint Q1
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(190.0000 mm, 152.4000 mm): PTH pad 1 [M3P] of W16
+    @(190.0000 mm, 157.5000 mm): Footprint J9
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(190.0000 mm, 160.2000 mm): PTH pad 1 [M3P] of W16
+    @(190.0000 mm, 157.5000 mm): Footprint J9
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(183.2000 mm, 140.0000 mm): PTH pad 1 [IO15] of W6
+    @(177.0000 mm, 138.0000 mm): Footprint U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(150.0000 mm, 102.2000 mm): PCB text 'MURDOCK v1 - base ESP32-CAM' on F.Silkscreen
+    @(161.4000 mm, 102.4000 mm): PTH pad 1 [GND] of W22
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(168.2000 mm, 117.0800 mm): PCB text 'DIN' on F.Silkscreen
+    @(167.0000 mm, 117.4000 mm): PTH pad 1 [IO14] of W4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(168.2000 mm, 117.0800 mm): PCB text 'DIN' on F.Silkscreen
+    @(169.6000 mm, 117.0000 mm): PTH pad 1 [IO12] of W3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(174.6300 mm, 119.4600 mm): Segment of R1 on F.Silkscreen
+    @(175.2000 mm, 118.6000 mm): PTH pad 1 [+3V3] of W18
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(174.9600 mm, 119.4600 mm): Segment of R1 on F.Silkscreen
+    @(175.2000 mm, 118.6000 mm): PTH pad 1 [+3V3] of W18
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(177.3700 mm, 119.4600 mm): Segment of R1 on F.Silkscreen
+    @(177.0000 mm, 114.8000 mm): PTH pad 1 [IO4] of W8
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(168.2000 mm, 119.6200 mm): PCB text 'GAIN' on F.Silkscreen
+    @(169.6000 mm, 119.6000 mm): PTH pad 1 [IO2] of W11
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(173.3300 mm, 113.2700 mm): Segment of J4 on F.Silkscreen
+    @(173.4000 mm, 116.8000 mm): PTH pad 1 [IO2] of W11
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(168.2000 mm, 122.1600 mm): PCB text 'SD' on F.Silkscreen
+    @(169.6000 mm, 122.2000 mm): PTH pad 1 [IO4] of W8
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(168.2000 mm, 124.7000 mm): PCB text 'GND' on F.Silkscreen
+    @(169.6000 mm, 124.8000 mm): PTH pad 1 [+5V] of W14
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(174.7500 mm, 129.7500 mm): Reference field of C4
+    @(173.0000 mm, 129.6000 mm): PTH pad 1 [IO4] of W9
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(170.6700 mm, 128.5700 mm): Segment of J4 on F.Silkscreen
+    @(173.0000 mm, 129.6000 mm): PTH pad 1 [IO4] of W9
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(172.0000 mm, 129.9000 mm): Reference field of J4
+    @(173.0000 mm, 129.6000 mm): PTH pad 1 [IO4] of W9
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(168.2000 mm, 114.5400 mm): PCB text 'BCLK' on F.Silkscreen
+    @(168.8000 mm, 114.4000 mm): PTH pad 1 [IO13] of W13
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(172.2000 mm, 107.7500 mm): Segment of J5 on F.Silkscreen
+    @(179.8000 mm, 106.8000 mm): PTH pad 1 [GND] of W19
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(171.4500 mm, 104.8000 mm): Segment of J5 on F.Silkscreen
+    @(172.4000 mm, 105.6000 mm): PTH pad 1 [+3V3] of W18
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(172.2000 mm, 104.8000 mm): Segment of J5 on F.Silkscreen
+    @(172.4000 mm, 105.6000 mm): PTH pad 1 [+3V3] of W18
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(171.4400 mm, 102.5400 mm): Rectangle of J5 on F.Silkscreen
+    @(172.4000 mm, 105.6000 mm): PTH pad 1 [+3V3] of W18
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(179.0000 mm, 109.6000 mm): PCB text 'L/R' on F.Silkscreen
+    @(179.6000 mm, 109.8000 mm): PTH pad 1 [IO14] of W4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(188.3000 mm, 107.7500 mm): Segment of J5 on F.Silkscreen
+    @(179.8000 mm, 106.8000 mm): PTH pad 1 [GND] of W19
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.8300 mm, 131.1530 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.8700 mm, 131.1710 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.9100 mm, 131.1910 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.9500 mm, 131.2110 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.8300 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.8700 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.9100 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.9500 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.9900 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.0300 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.0700 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.1100 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.1500 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.1900 mm, 134.5400 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.9900 mm, 131.2320 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.0300 mm, 131.2540 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.0700 mm, 131.2770 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.1100 mm, 131.3010 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.1500 mm, 131.3250 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(176.1900 mm, 131.3510 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(174.9500 mm, 130.9280 mm): Segment of C4 on F.Silkscreen
+    @(176.0000 mm, 133.5000 mm): PTH pad 2 [GND] of C4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(187.1300 mm, 134.8800 mm): Segment of C3 on F.Silkscreen
+    @(188.5000 mm, 135.0000 mm): PTH pad 2 [GND] of C3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(189.5330 mm, 134.8800 mm): Segment of C3 on F.Silkscreen
+    @(188.5000 mm, 135.0000 mm): PTH pad 2 [GND] of C3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.8300 mm, 130.6530 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.8700 mm, 130.6710 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.9100 mm, 130.6910 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.9500 mm, 130.7110 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.8300 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.8700 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.9100 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.9500 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.9900 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.0300 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.0700 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.1100 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.1500 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.1900 mm, 134.0400 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(184.9900 mm, 130.7320 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.0300 mm, 130.7540 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.0700 mm, 130.7770 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.1100 mm, 130.8010 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.1500 mm, 130.8250 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(185.1900 mm, 130.8510 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(183.9500 mm, 130.4280 mm): Segment of C5 on F.Silkscreen
+    @(185.0000 mm, 133.0000 mm): PTH pad 2 [GND] of C5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(169.7400 mm, 163.8500 mm): Segment of Q2 on F.Silkscreen
+    @(169.0000 mm, 163.6000 mm): PTH pad 1 [+3V3] of W17
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(172.8100 mm, 172.8800 mm): Reference field of D4
+    @(173.4000 mm, 173.4000 mm): PTH pad 1 [GND] of W21
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(174.5800 mm, 171.0000 mm): Segment of D3 on F.Silkscreen
+    @(173.2000 mm, 170.8000 mm): PTH pad 1 [M3P] of W15
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(174.5800 mm, 171.0000 mm): Segment of D3 on F.Silkscreen
+    @(175.6200 mm, 171.0000 mm): PTH pad 2 [GND] of D3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.5800 mm, 175.0000 mm): Segment of D4 on F.Silkscreen
+    @(176.6200 mm, 175.0000 mm): PTH pad 2 [GND] of D4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(170.6900 mm, 173.8800 mm): Rectangle of D4 on F.Silkscreen
+    @(173.4000 mm, 173.4000 mm): PTH pad 1 [GND] of W21
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(170.0400 mm, 175.0000 mm): Segment of D4 on F.Silkscreen
+    @(169.0000 mm, 175.0000 mm): PTH pad 1 [M3P] of D4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(169.0400 mm, 171.0000 mm): Segment of D3 on F.Silkscreen
+    @(168.0000 mm, 171.0000 mm): PTH pad 1 [M2P] of D3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(169.6900 mm, 169.8800 mm): Rectangle of D3 on F.Silkscreen
+    @(173.2000 mm, 170.8000 mm): PTH pad 1 [M3P] of W15
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(181.0400 mm, 170.0000 mm): Arc of Q3 on F.Silkscreen
+    @(183.6000 mm, 168.6000 mm): PTH pad 1 [M3P] of W15
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(162.5400 mm, 165.0000 mm): PCB text 'E B C' on F.Silkscreen
+    @(165.0000 mm, 165.2000 mm): PTH pad 1 [P1] of W1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(171.5400 mm, 162.0000 mm): Arc of Q2 on F.Silkscreen
+    @(169.0000 mm, 163.6000 mm): PTH pad 1 [+3V3] of W17
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(160.7400 mm, 163.8500 mm): Segment of Q1 on F.Silkscreen
+    @(160.6000 mm, 163.6000 mm): PTH pad 1 [+3V3] of W17
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(165.5800 mm, 167.5000 mm): Segment of D2 on F.Silkscreen
+    @(166.6200 mm, 167.5000 mm): PTH pad 2 [GND] of D2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(162.5400 mm, 165.0000 mm): PCB text 'E B C' on F.Silkscreen
+    @(160.6000 mm, 163.6000 mm): PTH pad 1 [+3V3] of W17
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(162.5400 mm, 162.0000 mm): Arc of Q1 on F.Silkscreen
+    @(160.6000 mm, 163.6000 mm): PTH pad 1 [+3V3] of W17
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(161.8100 mm, 172.6300 mm): Reference field of R6
+    @(160.2000 mm, 172.8000 mm): PTH pad 1 [GND] of W23
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.5400 mm, 173.6300 mm): Segment of R6 on F.Silkscreen
+    @(160.2000 mm, 172.8000 mm): PTH pad 1 [GND] of W23
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(160.0400 mm, 167.5000 mm): Segment of D2 on F.Silkscreen
+    @(159.0000 mm, 167.5000 mm): PTH pad 1 [M1P] of D2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(199.3100 mm, 152.4400 mm): Segment of J9 on F.Silkscreen
+    @(190.0000 mm, 152.4000 mm): PTH pad 1 [M3P] of W16
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(199.3100 mm, 160.0600 mm): Segment of J9 on F.Silkscreen
+    @(190.0000 mm, 160.2000 mm): PTH pad 1 [M3P] of W16
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(187.4670 mm, 140.1200 mm): Segment of C3 on F.Silkscreen
+    @(188.5000 mm, 140.0000 mm): PTH pad 1 [+3V3] of C3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(189.8700 mm, 140.1200 mm): Segment of C3 on F.Silkscreen
+    @(188.5000 mm, 140.0000 mm): PTH pad 1 [+3V3] of C3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(183.4600 mm, 136.6700 mm): Segment of U3 on F.Silkscreen
+    @(181.4000 mm, 137.4000 mm): PTH pad 1 [P3] of W7
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.6700 mm, 136.6100 mm): Rectangle of U3 on F.Silkscreen
+    @(181.4000 mm, 137.4000 mm): PTH pad 1 [P3] of W7
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(180.8100 mm, 136.6700 mm): Arc of U3 on F.Silkscreen
+    @(181.4000 mm, 137.4000 mm): PTH pad 1 [P3] of W7
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(183.4600 mm, 157.1100 mm): Segment of U3 on F.Silkscreen
+    @(183.2000 mm, 140.0000 mm): PTH pad 1 [IO15] of W6
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.6700 mm, 136.6100 mm): Rectangle of U3 on F.Silkscreen
+    @(186.0000 mm, 142.6000 mm): PTH pad 1 [IO4] of W9
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(186.0000 mm, 121.5000 mm): Reference field of U2
+    @(185.6000 mm, 120.4000 mm): PTH pad 1 [P3] of W7
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **

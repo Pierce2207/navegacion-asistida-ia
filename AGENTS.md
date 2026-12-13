@@ -2,8 +2,22 @@
 
 Asistente portátil de navegación para personas con baja visión (proyecto universitario, Lima, Perú).
 Basado en Halo (IEEE SSCS Arduino Contest 2025). El equipo habla español: responder en español.
-Estado al 6 nov 2026: todo el hardware probado junto sobre protoboard y funcionando; la placa se
-entrega para soldar. Ver "Pendientes" al final.
+
+## Estado al 13 dic 2026
+- **MURDOCK v1 no llegó a exponerse:** el 4 dic la AI-Thinker se quemó durante el armado final
+  (3V3 en corto, LM2596 quemado). El firmware v1 compila para `esp32cam` y para el repuesto
+  **Freenove ESP32-WROVER CAM** (`env:freenove` / `freenove_demo`: 2 motores, SCL en GPIO33, GPS en GPIO32).
+- **Siguiente meta: Huawei ICT Competition 2026-2027, categoría Innovation.** Plan completo en
+  `docs/plan_huawei_ict_2027.md`. Inscripción hasta el **31 dic 2026**. Falta confirmar con la Huawei ICT
+  Academy que Innovation esté abierta en Perú. Regla clave: **hay que usar IA de Huawei** (ModelArts, MaaS,
+  MindSpore Lite).
+- **MURDOCK 2.0 (planificado, nada implementado aún):** ESP32-S3 CAM que manda video al celular; el celular
+  corre un detector propio (entrenado en ModelArts con fotos de veredas de Lima, exportado a MindSpore Lite)
+  sin internet; 2 sensores ToF VL53L1X (al frente y al piso, XSHUT en P4/P5 del PCF8574) + IMU MPU-6050
+  como capa de seguridad sin IA; backend migrado a Huawei Cloud; GPS del celular (el NEO-6M sale).
+  3 equipos armados para el concurso. La carcasa impresa actual se reutiliza.
+- **Lección del concurso perdido:** avisar desde el inicio qué es lo más riesgoso (armado y alimentación),
+  congelar funciones 2 semanas antes de cada entrega, tener siempre un video de demo y un equipo de repuesto.
 
 ## Reglas
 - Secretos en `firmware/src/secrets.cpp` y `firmware/src/secrets.h` (ambos en .gitignore;
@@ -27,7 +41,15 @@ firmware/   ESP32-CAM (PlatformIO, Arduino). Entornos: esp32cam (real) y demo (G
 api/        backend en Vercel: index.ts (/settings, /notifications, /alerts), hazards.js, navigation.js
 sql/        esquemas de Supabase (app_schema.sql, hazards_schema.sql con PostGIS)
 app/        app "Murdock" del acompañante (Expo / React Native, Firebase push, Supabase), en español
-docs/       guía de construcción, hoja de conexiones pin por pin, guion del video
+docs/       guía de construcción, hoja de conexiones pin por pin, guion del video,
+            plan_huawei_ict_2027.md (plan de MURDOCK 2.0 para la Huawei ICT Competition)
+hardware/pcb_murdock/  PCB v1 (AI-Thinker + GPS) en KiCad 10, generada por scripts (ver su README):
+  murdock_base.kicad_pcb       2 capas, DRC limpio, Gerbers para JLCPCB en fabricacion/
+  murdock_base_1cara.kicad_pcb una cara para planchar (25 puentes), PDFs en fabricacion/una_cara/
+  scripts/  build_board.py y apply_routes.py (Python de KiCad), route.py (ruteador A* propio, numpy)
+  La v1 ya NO se va a pedir: la v2 (S3 + ToF + IMU, sin GPS) se diseña al medir una S3 real
+huawei/     pruebas de Huawei Cloud: prueba_maas.py (LLM por API compatible con OpenAI);
+            la clave va en huawei/.env (gitignored)
 ```
 
 ## Cómo funciona
@@ -80,12 +102,14 @@ motores con PNP 2N3906 (activo en LOW) · alimentación: 2×18650 + BMS HX-2S-JH
 - Si el WiFi falla al arrancar, los ajustes se reintentan 3 veces y el idioma queda en español.
 - Supabase (plan gratis) se pausa por inactividad: entrar al dashboard y darle "Resume project".
 
-## Pendientes
-- Probar la alimentación con baterías (LM2596 ya ajustado a 5.0 V) y agregar el condensador de 1000 µF.
-- Cambiar el módulo cargador por uno **2S (8.4 V), 1 A**: el comprado era 3S (daba 13.3 V).
-- Prueba real en la calle con el hotspot del celular y el GPS.
-- Placa soldada (ESP32-CAM en zócalo hembra, jumper en el TX del GPS) y carcasa 3D (cámara 10–15°
-  hacia abajo, antena del GPS hacia arriba).
+## Pendientes (al 13 dic 2026; detalle y cronograma en docs/plan_huawei_ict_2027.md)
+- Antes del 31 dic: inscripción de los 3, profesor asesor, confirmar que Innovation esté abierta en Perú.
+- Cuenta de Huawei Cloud (sitio internacional) + clave de MaaS en `huawei/.env` → correr
+  `python huawei\prueba_maas.py` y comparar la latencia con Gemini (~1 s).
+- Comprar (lista en el plan, sección 5): 4 Freenove ESP32-S3-WROOM CAM N16R8, cámaras OV2640 de 120°,
+  7 VL53L1X, 4 MPU-6050, buck 5 V fijo tipo Mini560, cargador 2S USB-C, arnés de pecho tipo GoPro.
+- Empezar ya el dataset "Veredas de Lima" con un celular en el arnés de pecho.
+- Diseñar la PCB v2 (reusar los scripts de `hardware/pcb_murdock/`) con el lente alineado al hueco de la
+  carcasa actual; pedirla a JLCPCB apenas se mida una S3 real.
 - APK de la app: `eas build -p android --profile preview` (subir antes las variables `EXPO_PUBLIC_*`).
-- Palabra de activación local con Edge Impulse (un compañero) para reemplazar la búsqueda en Deepgram.
-- Opcional: antena IPX (mover la resistencia de 0 Ω junto al conector).
+- Supabase (plan gratis) se pausa por inactividad; con la migración a Huawei Cloud deja de usarse.
