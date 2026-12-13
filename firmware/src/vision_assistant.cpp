@@ -11,6 +11,25 @@
 
 VisionAssistant *VisionAssistant::instance = nullptr;
 
+// Redes conocidas, en orden de preferencia: casa, hotspot del celular, otro celular
+static const int WIFI_NETWORK_COUNT = 3;
+static const char* wifiSsid(int n) {
+    return n == 0 ? WIFI_SSID : n == 1 ? WIFI_SSID_2 : WIFI_SSID_3;
+}
+static const char* wifiPass(int n) {
+    return n == 0 ? WIFI_PASSWORD : n == 1 ? WIFI_PASSWORD_2 : WIFI_PASSWORD_3;
+}
+static bool wifiConfigured(int n) {
+    const char* s = wifiSsid(n);
+    return s && s[0];
+}
+static bool isKnownSsid(const String& s) {
+    for (int n = 0; n < WIFI_NETWORK_COUNT; n++) {
+        if (wifiConfigured(n) && s == wifiSsid(n)) return true;
+    }
+    return false;
+}
+
 VisionAssistant::VisionAssistant() : setupComplete(false), systemPromptSent(false), lastFrameTime(0), lastGPSUpdate(0), responseCallback(nullptr), toolCallback(nullptr), queueHead(0), queueTail(0), queueSize(0) {
     instance = this;  // Set static instance for callbacks
 }
@@ -77,7 +96,13 @@ void VisionAssistant::run() {
         wifiDrops++;
     }
     wifiWasUp = wifiUp;
-    bool haveSecondNetwork = WIFI_SSID_2 && WIFI_SSID_2[0];
+    // Next configured network after the current one (round robin over casa / hotspot / otro celular)
+    int nextNetwork = -1;
+    for (int k = 1; k < WIFI_NETWORK_COUNT; k++) {
+        int n = (wifiNetwork + k) % WIFI_NETWORK_COUNT;
+        if (wifiConfigured(n)) { nextNetwork = n; break; }
+    }
+    bool haveSecondNetwork = nextNetwork >= 0;
     if (!wifiUp) {
         bool longDown = wifiDownSince != 0 && millis() - wifiDownSince > WIFI_SWITCH_AFTER_MS;
         bool flapping = wifiDrops >= WIFI_DROPS_TO_SWITCH;
@@ -85,7 +110,7 @@ void VisionAssistant::run() {
             wifiDownSince = millis();
         } else if ((longDown || flapping) && haveSecondNetwork) {
             Serial.printf("WiFi %s - trying the other network\n", flapping ? "keeps dropping" : "down for a while");
-            beginWiFiNetwork(1 - wifiNetwork);
+            beginWiFiNetwork(nextNetwork);
             wifiDownSince = millis();  // give it the same time before switching back
             wifiDrops = 0;
             wifiDropWindowStart = millis();
@@ -341,10 +366,10 @@ bool VisionAssistant::isSetupComplete() const {
     return setupComplete;
 }
 
-// Starts connecting to network 0 (WIFI_SSID) or 1 (WIFI_SSID_2). False if that one isn't configured.
+// Starts connecting to network n (0..2, see wifiSsid). False if that one isn't configured.
 bool VisionAssistant::beginWiFiNetwork(int n) {
-    const char* ssid = (n == 0) ? WIFI_SSID : WIFI_SSID_2;
-    const char* pass = (n == 0) ? WIFI_PASSWORD : WIFI_PASSWORD_2;
+    const char* ssid = wifiSsid(n);
+    const char* pass = wifiPass(n);
     if (!ssid || !ssid[0]) {
         return false;
     }
@@ -378,7 +403,7 @@ bool VisionAssistant::connectToWiFi() {
 
     // Home network first, then the phone hotspot (WIFI_SSID_2) for when the user is outside
     WiFi.mode(WIFI_STA);
-    for (int n = 0; n < 2 && WiFi.status() != WL_CONNECTED; n++) {
+    for (int n = 0; n < WIFI_NETWORK_COUNT && WiFi.status() != WL_CONNECTED; n++) {
         if (!beginWiFiNetwork(n)) {
             continue;
         }
@@ -403,7 +428,7 @@ bool VisionAssistant::connectToWiFi() {
         Serial.printf("Visible 2.4 GHz networks (%d):\n", n);
         for (int i = 0; i < n; i++) {
             Serial.printf("  %s (%d dBm)%s\n", WiFi.SSID(i).c_str(), WiFi.RSSI(i),
-                          (WiFi.SSID(i) == WIFI_SSID || WiFi.SSID(i) == WIFI_SSID_2) ? "  <- configured" : "");
+                          isKnownSsid(WiFi.SSID(i)) ? "  <- configured" : "");
         }
         WiFi.scanDelete();
         return false;

@@ -44,13 +44,25 @@ void HapticDriver::pulse(HapticMotor motor, uint16_t durationMs) {
 void HapticDriver::triggerDirection(HazardDirection direction, uint16_t durationMs) {
     switch (direction) {
         case HazardDirection::LEFT:   pulse(MOTOR_LEFT, durationMs); break;
+#ifdef HAPTIC_TWO_MOTORS
+        // Solo hay motores izquierdo y derecho: "al frente" vibra los dos a la vez
+        case HazardDirection::CENTER: pulse(MOTOR_LEFT, durationMs); pulse(MOTOR_RIGHT, durationMs); break;
+#else
         case HazardDirection::CENTER: pulse(MOTOR_CENTER, durationMs); break;
+#endif
         case HazardDirection::RIGHT:  pulse(MOTOR_RIGHT, durationMs); break;
         default: break; // UNKNOWN: no vibra nada, evita falsos avisos
     }
 }
 
 void HapticDriver::alertDirection(HazardDirection direction, uint8_t pulses, uint16_t onMs, uint16_t offMs) {
+#ifdef HAPTIC_TWO_MOTORS
+    if (direction == HazardDirection::CENTER) {  // al frente: los dos motores juntos
+        alertDirection(HazardDirection::LEFT, pulses, onMs, offMs);
+        alertDirection(HazardDirection::RIGHT, pulses, onMs, offMs);
+        return;
+    }
+#endif
     HapticMotor motor;
     switch (direction) {
         case HazardDirection::LEFT:   motor = MOTOR_LEFT; break;

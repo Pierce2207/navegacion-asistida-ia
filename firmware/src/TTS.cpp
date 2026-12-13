@@ -189,7 +189,10 @@ bool TTS::speakDeepgramStreaming(const String& text, const String& language, boo
         return false;
     }
 
-    const size_t PREBUFFER_BYTES = 2500;   // ~0.6 s de voz a 32 kbps antes de empezar a sonar
+    // ~1.5 s de voz a 32 kbps antes de empezar a sonar. Con 2500 (0.6 s) la voz salia cortada
+    // cuando el WiFi era mas lento (hotspot, señal media): cualquier pausa de la red se oia.
+    const size_t PREBUFFER_BYTES = 6000;
+    const size_t REBUFFER_BYTES = 4000;    // si se vacia a mitad de frase: juntar ~1 s y seguir
     const size_t DECODE_MIN_BYTES = 1500;  // > un frame MP3 completo, para no decodificar a medias
     const size_t OUT_MAX = 2400;           // muestras de salida por frame (1152 a >= 8 kHz -> <= 2305)
 
@@ -237,6 +240,14 @@ bool TTS::speakDeepgramStreaming(const String& text, const String& language, boo
             size_t bytesToI2S = 0;
             unsigned long lastData = millis();
             int frames = 0;
+            // Cuanto MP3 se espera en total: Content-Length si lo manda, si no una estimacion por el
+            // largo del texto (medido: ~3 KB fijos + ~360 B por caracter; se usa 400 para ir seguros)
+            int contentLength = http.getSize();
+            size_t expectedTotal = contentLength > 0 ? (size_t)contentLength : 3000 + 400 * text.length();
+            const float MP3_BYTES_PER_SEC = 6000.0f;  // lo que consume el parlante (~48 kbps)
+            unsigned long downloadStart = millis();
+            bool starved = false;   // la red no alcanzo: esperar a juntar REBUFFER_BYTES
+            int stalls = 0;
 
             while (!is_cancellation_requested) {
                 // 1) Traer lo que haya llegado
@@ -257,7 +268,18 @@ bool TTS::speakDeepgramStreaming(const String& text, const String& language, boo
 
                 // 2) Abrir el parlante cuando ya hay audio en cola
                 if (!playing && !speakerFailed) {
-                    if (have - pos >= PREBUFFER_BYTES || (streamDone && have > pos)) {
+                    // Empezar solo si lo que falta bajar llega antes de que se acabe lo ya bajado, al
+                    // ritmo medido de la red. Red rapida: arranca enseguida; red lenta (hotspot en un
+                    // lugar con muchas redes): espera un poco mas, pero la voz ya no se corta.
+                    bool ready = have - pos >= PREBUFFER_BYTES;
+                    unsigned long elapsed = millis() - downloadStart;
+                    if (ready && !streamDone && expectedTotal > have && elapsed > 300 && elapsed < 20000) {
+                        float rate = (float)have * 1000.0f / (float)elapsed;  // bytes/s de la red
+                        float secondsToFinish = (float)(expectedTotal - have) / (rate > 1.0f ? rate : 1.0f);
+                        float secondsBuffered = (float)(have - pos) / MP3_BYTES_PER_SEC;
+                        ready = secondsToFinish <= secondsBuffered + 0.3f;
+                    }
+                    if (ready || (streamDone && have > pos)) {
                         if (requestSpeakerAccess()) {
                             playing = true;
                             *started = true;
@@ -267,7 +289,10 @@ bool TTS::speakDeepgramStreaming(const String& text, const String& language, boo
                                 onPlaybackStart = nullptr;
                                 fn();
                             }
-                            Serial.printf("⏱️ First audio at %lu ms (buffered %u bytes)\n", millis() - t0, have - pos);
+                            unsigned long el = millis() - downloadStart;
+                            Serial.printf("⏱️ First audio at %lu ms (buffered %u of ~%u bytes, network %.1f KB/s)\n",
+                                          millis() - t0, have - pos, expectedTotal,
+                                          el > 0 ? (float)have / (float)el : 0.0f);
                         } else {
                             Serial.println("⚠️ Streaming TTS: speaker busy - will play after download");
                             speakerFailed = true;
@@ -287,6 +312,12 @@ bool TTS::speakDeepgramStreaming(const String& text, const String& language, boo
 
                 // 3) Decodificar un frame y mandarlo al parlante
                 size_t left = have - pos;
+                // Una sola pausa clara en vez de muchos cortecitos cuando la red se atrasa
+                if (starved && !streamDone && left < REBUFFER_BYTES) {
+                    vTaskDelay(1);
+                    continue;
+                }
+                starved = false;
                 if (left >= DECODE_MIN_BYTES || (streamDone && left > 0)) {
                     unsigned char* p = mp3 + pos;
                     int bl = (int)left;
@@ -352,12 +383,14 @@ bool TTS::speakDeepgramStreaming(const String& text, const String& language, boo
                 } else if (streamDone) {
                     break;
                 } else {
+                    if (!starved) stalls++;
+                    starved = true;
                     vTaskDelay(1);
                 }
             }
 
-            Serial.printf("🎵 Streamed %u MP3 bytes -> %u PCM bytes (%d Hz) in %lu ms\n",
-                          have, bytesToI2S, inRate, millis() - t0);
+            Serial.printf("🎵 Streamed %u MP3 bytes -> %u PCM bytes (%d Hz) in %lu ms, %d network stalls\n",
+                          have, bytesToI2S, inRate, millis() - t0, stalls);
 
             if (playing && bytesToI2S > 0) {
                 size_t pad = SAMPLE_RATE * 2 / 10;  // 100 ms de silencio contra el ruido final
@@ -367,7 +400,7 @@ bool TTS::speakDeepgramStreaming(const String& text, const String& language, boo
                     i2s_write(I2S_PORT, silence, pad, &w, 1000);
                     free(silence);
                 }
-                const unsigned long dmaRingMs = (8UL * 1024UL * 1000UL) / SAMPLE_RATE;
+                const unsigned long dmaRingMs = ((unsigned long)SPEAKER_DMA_COUNT * SPEAKER_DMA_LEN * 1000UL) / SAMPLE_RATE;
                 delay(dmaRingMs + 50);  // lo que queda en el anillo DMA
                 i2s_zero_dma_buffer(I2S_PORT);
                 delay(50);
@@ -570,7 +603,7 @@ bool TTS::streamDeepgramAPI(const String& text, const String& language) {
             // Calculate approximate playback duration and wait
             unsigned long estimatedDurationMs = (bytesWrittenToI2S * 1000) / (SAMPLE_RATE * 2);  // 16-bit samples
             // Only the DMA ring can still be playing once i2s_write() returns (see playAudioData)
-            const unsigned long dmaRingMs = (8UL * 1024UL * 1000UL) / SAMPLE_RATE;
+            const unsigned long dmaRingMs = ((unsigned long)SPEAKER_DMA_COUNT * SPEAKER_DMA_LEN * 1000UL) / SAMPLE_RATE;
             unsigned long waitTime = min(estimatedDurationMs, dmaRingMs) + 50;
             
             Serial.printf("Waiting %lu ms for audio playback to complete...\n", waitTime);
@@ -1783,9 +1816,9 @@ bool TTS::playAudioData(const uint8_t* audioData, size_t dataSize) {
         
         // Calculate playback duration and wait for completion
         unsigned long estimatedDurationMs = (totalWritten * 1000) / (SAMPLE_RATE * 2);  // 16-bit samples
-        // i2s_write() blocks until everything is queued, so only the DMA ring (8 x 1024 samples,
-        // 512 ms) can still be playing. Waiting 3x the whole clip added ~9 s after a 3 s sentence.
-        const unsigned long dmaRingMs = (8UL * 1024UL * 1000UL) / SAMPLE_RATE;
+        // i2s_write() blocks until everything is queued, so only the DMA ring (SPEAKER_DMA_COUNT x
+        // SPEAKER_DMA_LEN samples) can still be playing. Waiting 3x the whole clip added ~9 s after a 3 s sentence.
+        const unsigned long dmaRingMs = ((unsigned long)SPEAKER_DMA_COUNT * SPEAKER_DMA_LEN * 1000UL) / SAMPLE_RATE;
         unsigned long waitTime = min(estimatedDurationMs, dmaRingMs) + 50;
         
         Serial.printf("Waiting %lu ms for audio playback to complete...\n", waitTime);
@@ -1865,8 +1898,7 @@ void TTS::applySoftwareGain(uint8_t* audioData, size_t dataSize) {
         
         samples[i] = (int16_t)amplified;
     }
-    
-    Serial.printf("🔊 Applied software gain %.2f to %u samples\n", softwareGain, sampleCount);
+    // (Sin log aqui: se llama por cada frame MP3 y el puerto serie frenaba la reproduccion)
 }
 
 void TTS::cleanupAudioData(uint8_t* audioData) {

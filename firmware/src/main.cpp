@@ -11,6 +11,7 @@
 #include "haptic_driver.h"
 #include "navigation.h"
 #include "ota_update.h"
+#include "camera_pins.h"
 #include <Preferences.h>
 
 VisionAssistant visionAssistant;
@@ -129,6 +130,31 @@ struct AudioCommand {
     char text[256]; // For SPEAK_TEXT command
     char vibrateSide = 0; // SPEAK_TEXT: 'L'/'C'/'R' motor pulsed as the speech starts playing, 0 = none
 };
+
+// Copia el texto a decir en cmd.text (255 bytes). Si no cabe, lo corta en el ultimo fin de frase
+// (o al menos en un espacio) en vez de a media palabra, y sin partir una letra con tilde (UTF-8).
+// Antes se cortaba a ciegas y la voz terminaba a media oracion.
+static void copySpeechText(char* dst, size_t cap, const String& src) {
+    size_t len = src.length();
+    if (len < cap) {
+        memcpy(dst, src.c_str(), len + 1);
+        return;
+    }
+    const char* s = src.c_str();
+    size_t cut = cap - 1;
+    while (cut > 0 && ((uint8_t)s[cut] & 0xC0) == 0x80) cut--;  // no partir un caracter UTF-8
+    size_t sentence = 0, space = 0;
+    for (size_t i = 0; i < cut; i++) {
+        char c = s[i];
+        if ((c == '.' || c == '!' || c == '?') && (i + 1 >= cut || s[i + 1] == ' ')) sentence = i + 1;
+        if (c == ' ') space = i;
+    }
+    if (sentence > cut / 3) cut = sentence;
+    else if (space > 0) cut = space;
+    memcpy(dst, s, cut);
+    dst[cut] = '\0';
+    Serial.printf("✂️ Texto largo (%u bytes): se dice hasta el byte %u\n", (unsigned)len, (unsigned)cut);
+}
 
 // Struct for command messages (safer than String objects)
 struct CommandMessage {
@@ -539,8 +565,7 @@ void handleSystemAction(const JsonDocument& doc) {
             is_speaking = true; // Set flag before sending
             AudioCommand cmd;
             cmd.type = AudioCommandType::SPEAK_TEXT;
-            strncpy(cmd.text, message.c_str(), sizeof(cmd.text) - 1);
-            cmd.text[sizeof(cmd.text) - 1] = '\0'; // Ensure null termination
+            copySpeechText(cmd.text, sizeof(cmd.text), message);
             
             // Hazards jump the queue: behind narrations and turn instructions a warning was
             // spoken up to 16 s late, long after the obstacle
@@ -893,7 +918,7 @@ void setup() {
     // (GPIO4 tambien maneja el LED flash, que puede parpadear tenue con el I2C).
     // Requiere NO usar tarjeta microSD, que comparte estos pines.
     i2cMutex = xSemaphoreCreateMutex();
-    hapticsAvailable = haptics.initialize(/*sda=*/15, /*scl=*/4);
+    hapticsAvailable = haptics.initialize(HAPTIC_SDA_PIN, HAPTIC_SCL_PIN);
     if (!hapticsAvailable) {
         Serial.println("Warning: Haptic driver not found on I2C bus - continuing without haptic feedback");
     } else {
@@ -1004,8 +1029,7 @@ void setup() {
     if (demoMode) {
         readyText += settingsManager.getLanguage().startsWith("es") ? " Modo demo." : " Demo mode.";
     }
-    strncpy(readyCmd.text, readyText.c_str(), sizeof(readyCmd.text) - 1);
-    readyCmd.text[sizeof(readyCmd.text) - 1] = '\0';
+    copySpeechText(readyCmd.text, sizeof(readyCmd.text), readyText);
     if (xQueueSend(audioCommandQueue, &readyCmd, 0) != pdTRUE) {
         Serial.println("❌ Failed to queue ready announcement");
     }
@@ -1659,8 +1683,7 @@ void checkAndAnnounceNearbyPlaces() {
 
             AudioCommand cmd;
             cmd.type = AudioCommandType::SPEAK_TEXT;
-            strncpy(cmd.text, message.c_str(), sizeof(cmd.text) - 1);
-            cmd.text[sizeof(cmd.text) - 1] = '\0';
+            copySpeechText(cmd.text, sizeof(cmd.text), message);
             if (xQueueSend(audioCommandQueue, &cmd, 0) != pdTRUE) {
                 Serial.println("❌ Failed to queue SPEAK_TEXT command for nearby place");
             }
@@ -1941,8 +1964,7 @@ void navSpeak(const String& text) {
     cmd.type = AudioCommandType::SPEAK_TEXT;
     cmd.vibrateSide = pendingNavSide;
     pendingNavSide = 0;
-    strncpy(cmd.text, text.c_str(), sizeof(cmd.text) - 1);
-    cmd.text[sizeof(cmd.text) - 1] = '\0';
+    copySpeechText(cmd.text, sizeof(cmd.text), text);
     is_speaking = true;
     if (xQueueSend(audioCommandQueue, &cmd, pdMS_TO_TICKS(100)) != pdTRUE) {
         Serial.println("❌ Failed to queue navigation speech");

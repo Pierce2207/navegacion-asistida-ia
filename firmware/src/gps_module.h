@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <HardwareSerial.h>
 #include <TinyGPS++.h>
+#include "camera_pins.h"
 
 struct GPSData {
     bool isValid;
@@ -23,7 +24,7 @@ private:
     // GPIO3 (U0R) recibe el NMEA del GPS; GPIO1 (U0T) sigue libre para el monitor serie.
     // No hace falta enviar nada al GPS, asi que TX queda sin usar (-1).
     // IMPORTANTE: desconectar el TX del GPS mientras se flashea la placa.
-    static const int GPS_RX_PIN = 3;   // Connect to GPS TX
+    static const int GPS_RX_PIN = GPS_UART_RX_PIN;   // Connect to GPS TX (3 AI-Thinker, 32 Freenove)
     static const int GPS_TX_PIN = -1;  // GPS RX sin conectar
     static const int GPS_BAUD_RATE = 9600;
     

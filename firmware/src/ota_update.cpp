@@ -81,9 +81,9 @@ void otaStart() {
 // Conecta solo el WiFi (red de casa y luego el hotspot), sin nada del resto del firmware
 static void safeModeConnectWiFi() {
     WiFi.mode(WIFI_STA);
-    const char* ssids[] = {WIFI_SSID, WIFI_SSID_2};
-    const char* passes[] = {WIFI_PASSWORD, WIFI_PASSWORD_2};
-    for (int n = 0; n < 2; n++) {
+    const char* ssids[] = {WIFI_SSID, WIFI_SSID_2, WIFI_SSID_3};
+    const char* passes[] = {WIFI_PASSWORD, WIFI_PASSWORD_2, WIFI_PASSWORD_3};
+    for (int n = 0; n < 3; n++) {
         if (!ssids[n] || !ssids[n][0]) continue;
         WiFi.disconnect();
         WiFi.begin(ssids[n], passes[n]);

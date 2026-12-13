@@ -7,6 +7,12 @@
 #define I2S_SPEAKER_SERIAL_CLOCK GPIO_NUM_12 // SCK - Serial Clock for Speaker
 #define I2S_LEFT_RIGHT_CLOCK    GPIO_NUM_13  // WS - Word Select (Shared)
 #define I2S_SERIAL_DATA         GPIO_NUM_2   // SD - Serial Data (Shared)
+
+// Anillo DMA del parlante: 6 x 512 muestras = 192 ms, 6 KB de RAM interna. Era 8 x 1024 (16 KB):
+// con el audio sonando mientras se descarga, al WiFi le quedaban ~20 KB y la voz bajaba a gotas
+// (15 KB en 28 s con el hotspot). El audio ya espera en PSRAM, no hace falta un anillo grande.
+#define SPEAKER_DMA_COUNT 6
+#define SPEAKER_DMA_LEN 512
 #include <Arduino.h>
 
 enum class I2SDevice {
